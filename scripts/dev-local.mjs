@@ -3,6 +3,7 @@ import {access} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createServer} from 'node:net';
 import {root,setupLocalExecutor,startLocalExecutor,waitForExecutor,backendEnvironment} from './local-executor.mjs';
+import {startLocalServices} from './local-services.mjs';
 
 const children=[];let stopping=false;
 function stop(code=0) {
@@ -29,10 +30,15 @@ try {
   for(const file of ['backend/.env','backend/node_modules/express/package.json','frontend/node_modules/vite/bin/vite.js']) {
     try{await access(join(root,file));}catch{throw new Error(`Arquivo necessário ausente: ${file}. Instale as dependências/configure backend/.env conforme README.`);}
   }
+  console.log('Iniciando banco e Ollama locais...');
+  const services=await startLocalServices();
   const config=await setupLocalExecutor();
   const executor=track(startLocalExecutor(config));await waitForExecutor(config,executor);
-  const env={...process.env,...backendEnvironment(config),NODE_ENV:'development',FRONTEND_URL:'http://localhost:5173',PORT:'3000',HOST:'127.0.0.1'};
+  const env={...process.env,...services,...backendEnvironment(config),NODE_ENV:'development',FRONTEND_URL:'http://localhost:5173',PORT:'3000',HOST:'127.0.0.1'};
   const backend=join(root,'backend');
+  // Variáveis do processo prevalecem sobre o .env: o ambiente local não usa o banco remoto.
+  await new Promise((resolve,reject)=>spawn(process.execPath,['--env-file=.env','src/research/migrate.js'],{cwd:backend,env,windowsHide:true,stdio:['ignore','inherit','inherit']})
+    .on('error',reject).on('exit',code=>code===0 ? resolve() : reject(new Error('Migração do banco local falhou.'))));
   track(spawn(process.execPath,['--env-file=.env','src/server.js'],{cwd:backend,env,windowsHide:true,stdio:['ignore','inherit','inherit']}));
   for(let i=0;i<40;i++) {
     if(stopping)throw new Error('API não iniciou. Confira banco/configuração.');
