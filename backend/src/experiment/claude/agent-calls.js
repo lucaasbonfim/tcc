@@ -75,7 +75,7 @@ export function createAgentCalls({pool,store,client,workspaces}) {
     let corrections=0,corrects=null,current=request;
     for(;;) {
       const made=await attempt(session,{...current,corrects,formatCorrections:MAX_FORMAT_CORRECTIONS-corrections},signal),{read,callId}=made;
-      const problems=read.failure ? [] : validate(read.output);
+      const problems=read.failure ? [] : validate(read.output,read);
       const failure=read.failure ?? (problems.length ? 'invalid_content' : null);
       await record(session,made,failure);
       corrections+=read.format_errors.length;

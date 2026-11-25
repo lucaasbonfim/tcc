@@ -5,6 +5,7 @@ projetos, versões de código, documentos e artefatos, e não altera o fluxo ant
 
 ```text
 experiment/
+  agents/    contratos, instruções, entradas e tarefas
   claude/    invocação isolada do Claude Code
   execution/ executor, pausas e andamento da execução
   http/      rotas Express
