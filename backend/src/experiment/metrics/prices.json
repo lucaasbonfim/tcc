@@ -1,0 +1,9 @@
+{
+  "currency": "USD",
+  "unit": "1000000 tokens",
+  "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "consulted_at": "2026-11-24",
+  "models": {
+    "claude-sonnet-5-5": {"input": 2, "output": 10, "cache_read": 0.1, "cache_write_5m": 2.5, "cache_write_1h": 4}
+  }
+}
