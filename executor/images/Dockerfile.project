@@ -1,0 +1,15 @@
+# Imagem de uma versão de projeto. Construída sem rede, a partir da imagem Java do executor.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+USER root
+COPY dependencies/ /opt/project/dependencies/
+COPY libraries/ /opt/project/libraries/
+COPY resources/ /opt/project/classes/
+COPY sources/ /tmp/sources/
+# -proc:full mantém o processamento de anotações, usado por bibliotecas como o Lombok.
+RUN find /tmp/sources -name '*.java' > /tmp/sources.list \
+ && javac -nowarn -parameters -proc:full -encoding UTF-8 -cp "/opt/project/dependencies/*" -d /opt/project/classes @/tmp/sources.list \
+ && rm -rf /tmp/sources /tmp/sources.list
+RUN chmod -R a+rX,go-w /opt/project
+USER 1000:1000
+WORKDIR /work
