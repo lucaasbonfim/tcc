@@ -1,15 +1,27 @@
 import {spawn} from 'node:child_process';
 import {ensure,validateBundle} from '../../shared/execution-protocol.js';
 
-export const LIMITS=Object.freeze({cpus:1,memory:268435456,pids:64,work_bytes:67108864,tmp_bytes:16777216,timeout_ms:60000,output_bytes:2097152});
+export const LIMITS=Object.freeze({cpus:1,memory:268435456,pids:64,open_files:128,work_bytes:67108864,tmp_bytes:16777216,timeout_ms:60000,output_bytes:2097152});
+const MEBIBYTE=1048576;
+const RANGES=Object.freeze({cpus:[1,4],memory:[128*MEBIBYTE,2048*MEBIBYTE],pids:[32,512],open_files:[64,4096],
+  work_bytes:[16*MEBIBYTE,512*MEBIBYTE],tmp_bytes:[4*MEBIBYTE,256*MEBIBYTE],timeout_ms:[5000,300000],output_bytes:[65536,16*MEBIBYTE]});
+// Limites alteráveis apenas dentro de faixas conhecidas; tamanhos em MiB inteiros.
+export function resolveLimits(overrides={}) {
+  ensure(overrides && typeof overrides==='object' && Object.keys(overrides).every(key=>Object.hasOwn(RANGES,key)),'Unknown container limit');
+  const limits={...LIMITS,...overrides};
+  for(const [key,[minimum,maximum]] of Object.entries(RANGES))ensure(Number.isInteger(limits[key]) && limits[key]>=minimum && limits[key]<=maximum,`Container limit out of range: ${key}`);
+  for(const key of ['memory','work_bytes','tmp_bytes'])ensure(limits[key]%MEBIBYTE===0,`Container limit must use whole MiB: ${key}`);
+  return Object.freeze(limits);
+}
 export const immutableImage=value=>typeof value==='string' && /^(?:sha256:[a-f0-9]{64}|[a-zA-Z0-9][a-zA-Z0-9_./:-]*@sha256:[a-f0-9]{64})$/.test(value);
-export function containerArguments(name,image,entrypoint='/opt/research/run.mjs') {
+export function containerArguments(name,image,entrypoint='/opt/research/run.mjs',limits=LIMITS) {
   ensure(/^research-[a-f0-9-]{36}$/.test(name) && immutableImage(image),'Invalid container/image');
+  const mebibytes=value=>`${value/MEBIBYTE}m`,memory=mebibytes(limits.memory);
   return ['create','--name',name,'--pull','never','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
-    '--network','none','--ipc','none','--pids-limit','64','--cpus','1','--memory','256m','--memory-swap','256m',
-    '--ulimit','nofile=128:128','--user','1000:1000','--workdir','/project','--hostname','isolated-test',
-    '--tmpfs','/work:rw,noexec,nosuid,nodev,size=64m,uid=1000,gid=1000,mode=0700',
-    '--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=16m,uid=1000,gid=1000,mode=0700',
+    '--network','none','--ipc','none','--pids-limit',String(limits.pids),'--cpus',String(limits.cpus),'--memory',memory,'--memory-swap',memory,
+    '--ulimit',`nofile=${limits.open_files}:${limits.open_files}`,'--user','1000:1000','--workdir','/project','--hostname','isolated-test',
+    '--tmpfs',`/work:rw,noexec,nosuid,nodev,size=${mebibytes(limits.work_bytes)},uid=1000,gid=1000,mode=0700`,
+    '--tmpfs',`/tmp:rw,noexec,nosuid,nodev,size=${mebibytes(limits.tmp_bytes)},uid=1000,gid=1000,mode=0700`,
     '--tmpfs','/project:rw,noexec,nosuid,nodev,size=2m,uid=0,gid=0,mode=0555',
     '--log-driver','none','--stop-timeout','1','--label','tcc.research.executor=v1','-i','--entrypoint','/usr/local/bin/node',image,entrypoint];
 }
