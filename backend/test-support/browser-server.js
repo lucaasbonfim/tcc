@@ -26,6 +26,8 @@ import {evaluationFixtureTurn} from './evaluation-agent-fixture.js';
 import {collaborationFixtureTurn} from './collaboration-fixture.js';
 import {executionAgentFixtureTurn} from './execution-agent-fixture.js';
 import {scriptReviewFixtureTurn} from './script-review-fixture.js';
+import {createExperimentRouter} from '../src/experiment/http/routes.js';
+import {createSegmentSetService} from '../src/experiment/inputs/segment-sets.js';
 import {requireAdmin} from '../src/middlewares/auth.js';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -102,6 +104,7 @@ const {default:authRoutes} = await import('../src/routes/auth.routes.js');
 app.use('/api/auth',authRoutes);
 // All E2E workflows share one loopback IP. Keep their cumulative fixture imports separate from the production default.
 app.use('/api/research',createResearchRouter({projects,runs,store,importLimit:300,requestLimit:10000,automation:createAutomationService({pool,store}),execution:createExecutionService({pool,store,client:executorClient}),evaluation:createEvaluationService({pool,store})}));
+app.use('/api/experiment',createExperimentRouter({segmentSets:createSegmentSetService({pool,store})}));
 // This route exists only in this test-only server guarded by TEST_DATABASE_URL. Never add it to production app.
 app.post('/__e2e/enable-executor',requireAdmin,(req,res)=>{executorEnabled=req.body?.enabled!==false;res.json({fixture_only:true});});
 app.use(errorHandler);

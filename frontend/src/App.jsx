@@ -7,6 +7,7 @@ import AdminLoginPage from "./pages/AdminLoginPage";
 import ResearchDashboardPage from './pages/ResearchDashboardPage';
 import ResearchProjectsPage from './pages/ResearchProjectsPage';
 import ResearchProjectFormPage from './pages/ResearchProjectFormPage';
+import ExperimentInputsPage from './pages/ExperimentInputsPage';
 import ResearchProjectPage from './pages/ResearchProjectPage';
 import ResearchRunsPage from './pages/ResearchRunsPage';
 const ResearchRunPage=lazy(()=>import('./pages/ResearchRunPage'));
@@ -27,6 +28,7 @@ const router=createBrowserRouter(createRoutesFromElements(<>
             <Route path="projects/new" element={<ResearchProjectFormPage />} />
             <Route path="projects/:projectId" element={<ResearchProjectPage />} />
             <Route path="projects/:projectId/edit" element={<ResearchProjectFormPage />} />
+            <Route path="projects/:projectId/inputs" element={<ExperimentInputsPage />} />
             <Route path="requirements" element={<ResearchRunsPage view="requirements" />} />
             <Route path="test-cases" element={<ResearchRunsPage view="tests" />} />
             <Route path="runs" element={<ResearchRunsPage />} />
