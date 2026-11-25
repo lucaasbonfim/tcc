@@ -6,4 +6,6 @@ projetos, versões de código, documentos e artefatos, e não altera o fluxo ant
 ```text
 experiment/
   claude/    invocação isolada do Claude Code
+  http/      rotas Express
+  inputs/    segmentos e regras: validação, importação e congelamento
 ```
