@@ -52,6 +52,17 @@ test('uso de créditos pagos invalida a chamada',()=>{
   assert.equal(readResult(lines(init,info,assistant(),result())).failure,'paid_credits');
 });
 
+test('correções de formato são contadas e o esgotamento é distinguido',()=>{
+  const use=(id,name,input)=>({type:'assistant',message:{model,content:[{type:'tool_use',id,name,input}]}});
+  const answer=(id,is_error,content)=>({type:'user',message:{content:[{type:'tool_result',tool_use_id:id,is_error,content}]}});
+  const events=[init,use('r','Read',{file_path:'segmentos.json'}),answer('r',false,'ok'),use('a','StructuredOutput',{}),answer('a',true,'campo ausente'),use('b','StructuredOutput',{}),answer('b',false,'ok')];
+  const read=readResult(lines(...events,result()));
+  assert.equal(read.failure,null);assert.deepEqual(read.format_errors,['campo ausente']);
+  assert.deepEqual(read.tool_uses,[{tool:'Read',input:{file_path:'segmentos.json'},failed:false,message:null}]);
+  const exhausted=result({subtype:'error_max_structured_output_retries',is_error:true,structured_output:undefined});
+  assert.equal(readResult(lines(...events,exhausted)).failure,'format_exhausted');
+});
+
 test('compactações, recusas e linhas inválidas ficam registradas',()=>{
   const denied=result({permission_denials:[{tool_name:'Read',tool_input:{file_path:'x'}}]});
   const read=readResult(`${lines(init,{type:'system',subtype:'compact_boundary'},assistant(),denied)}\nnao-json`);

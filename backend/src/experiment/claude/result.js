@@ -17,12 +17,25 @@ function parseLines(stdout) {
   return {events,invalid};
 }
 
+// Pareia cada uso de ferramenta com a observação devolvida ao agente.
+function toolUses(events) {
+  const blocks=type=>events.filter(event=>event.type===type && !event.parent_tool_use_id)
+    .flatMap(event=>Array.isArray(event.message?.content) ? event.message.content : []);
+  const results=new Map(blocks('user').filter(block=>block.type==='tool_result').map(block=>[block.tool_use_id,block]));
+  return blocks('assistant').filter(block=>block.type==='tool_use').map(block=>{
+    const result=results.get(block.id),content=result?.content;
+    return {tool:block.name,input:block.input,failed:result?.is_error===true,
+      message:result?.is_error ? (typeof content==='string' ? content : JSON.stringify(content)).slice(0,2000) : null};
+  });
+}
+
 function failureOf({result,responseModels,rateLimit,retries}) {
   if(rateLimit?.status==='rejected')return 'usage_limit';
   if(rateLimit?.isUsingOverage===true)return 'paid_credits';
   if(!result)return 'process_error';
   if(result.api_error_status===429 || (result.is_error && retries.some(item=>item.error==='rate_limit')))return 'usage_limit';
   if(result.subtype==='error_max_turns')return 'max_turns';
+  if(result.subtype==='error_max_structured_output_retries')return 'format_exhausted';
   if(result.is_error && /prompt is too long/i.test(String(result.result ?? '')))return 'context_exceeded';
   if(result.is_error || result.subtype!=='success')return 'process_error';
   if(responseModels.length===0 || responseModels.some(model=>model!==CLAUDE_MODEL))return 'model_mismatch';
@@ -41,6 +54,7 @@ export function readResult(stdout) {
     .map(event=>event.message?.model).filter(model=>model && model!==SYNTHETIC))];
   const rateLimit=of('rate_limit_event').at(-1)?.rate_limit_info ?? null;
   const retries=of('system','api_retry').map(event=>({attempt:event.attempt,error:event.error ?? null,delay_ms:event.retry_delay_ms ?? 0}));
+  const uses=toolUses(events),formatErrors=uses.filter(use=>use.tool==='StructuredOutput' && use.failed).map(use=>use.message);
   const sessionUsage=result?.modelUsage ?? {};
   return {
     failure:failureOf({result,responseModels,rateLimit,retries}),
@@ -59,6 +73,8 @@ export function readResult(stdout) {
     duration_api_ms:result?.duration_api_ms ?? null,
     turns:result?.num_turns ?? null,
     compactions:of('system','compact_boundary').length,
+    format_errors:formatErrors,
+    tool_uses:uses.filter(use=>use.tool!=='StructuredOutput'),
     denied_tools:(result?.permission_denials ?? []).map(item=>({tool:item.tool_name,input:item.tool_input})),
     retries,
     rate_limit:rateLimit && {status:rateLimit.status,type:rateLimit.rateLimitType ?? null,
