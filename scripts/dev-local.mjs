@@ -46,9 +46,8 @@ try {
     if(i===39)throw new Error('API não respondeu. Confira banco/migrações.');
     await new Promise(resolve=>setTimeout(resolve,500));
   }
-  track(spawn(process.execPath,['--env-file=.env','src/research/worker.js'],{cwd:backend,env,windowsHide:true,stdio:['ignore','inherit','inherit']}));
   track(spawn(process.execPath,['--env-file=.env','src/experiment/worker.js'],{cwd:backend,env,windowsHide:true,stdio:['ignore','inherit','inherit']}));
   track(spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','localhost','--port','5173','--strictPort'],{
     cwd:join(root,'frontend'),env:{...process.env,NODE_ENV:'development',VITE_API_URL:'http://localhost:3000/api'},windowsHide:true,stdio:['ignore','inherit','inherit']}));
-  console.log('\nAplicação: http://localhost:5173\nAPI: http://127.0.0.1:3000/api\nExecutor: Docker Desktop, desenvolvimento local.\nCtrl+C encerra os cinco processos.\n');
+  console.log('\nAplicação: http://localhost:5173\nAPI: http://127.0.0.1:3000/api\nExecutor: Docker Desktop, desenvolvimento local.\nCtrl+C encerra os quatro processos.\n');
 }catch(error){console.error(error.message);stop(1);}

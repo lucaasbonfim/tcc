@@ -2,18 +2,15 @@ import { randomUUID } from 'node:crypto';
 import { assert, text, transaction } from '../shared/errors.js';
 import { resolveRepository } from '../sources/github.js';
 import { extractDocument } from '../sources/documents.js';
-import { inspectCodeVersion } from '../sources/adapters.js';
-import {planModuleScopes} from '../sources/module-scopes.js';
 
-export function createProjectService({ pool, store, resolveCode = resolveRepository, extract = extractDocument, inspectCode=inspectCodeVersion }) {
+export function createProjectService({ pool, store, resolveCode = resolveRepository, extract = extractDocument }) {
   async function get(id, db = pool, lock = false) {
     const row = (await db.query(`SELECT * FROM research.projects WHERE id=$1 ${lock ? 'FOR UPDATE' : ''}`, [id])).rows[0];
     assert(row, 'Projeto não encontrado.', 404);
     return row;
   }
   function fields(input) {
-    return { name: text(input.name, 'Nome', 180, true), description: text(input.description, 'Descrição'),
-      technical_notes: text(input.technical_notes, 'Informações técnicas'), complementary_text: text(input.complementary_text, 'Requisitos complementares', 50000) };
+    return { name: text(input.name, 'Nome', 180, true), description: text(input.description, 'Descrição') };
   }
   async function insertVersion(db, projectId, code) {
     return (await db.query(`INSERT INTO research.code_versions(id,project_id,repository_url,requested_ref,commit_sha,inspection)
@@ -22,28 +19,27 @@ export function createProjectService({ pool, store, resolveCode = resolveReposit
   return {
     async list() {
       return (await pool.query(`SELECT p.*, v.commit_sha, v.id AS code_version_id,
-        (SELECT count(*)::int FROM research.runs r WHERE r.project_id=p.id) AS run_count,
-        (SELECT status FROM research.runs r WHERE r.project_id=p.id ORDER BY created_at DESC LIMIT 1) AS latest_status
+        (SELECT count(*)::int FROM experiment.executions e WHERE e.project_id=p.id AND e.status IN ('pending','running','paused')) AS open_executions,
+        (SELECT count(*)::int FROM experiment.executions e WHERE e.project_id=p.id AND e.status='completed') AS completed_executions
         FROM research.projects p LEFT JOIN LATERAL
         (SELECT id,commit_sha FROM research.code_versions WHERE project_id=p.id ORDER BY resolved_at DESC LIMIT 1) v ON true
         ORDER BY p.created_at DESC`)).rows;
     },
     async detail(id) {
       const project = await get(id);
-      const [versions, documents, runs] = await Promise.all([
+      const [versions, documents] = await Promise.all([
         pool.query('SELECT * FROM research.code_versions WHERE project_id=$1 ORDER BY resolved_at DESC', [id]),
         pool.query('SELECT id,name,version,media_type,sha256,byte_size,page_count,warnings,created_at FROM research.documents WHERE project_id=$1 ORDER BY created_at DESC', [id]),
-        pool.query('SELECT id,status,model,created_at,finished_at,code_version_id FROM research.runs WHERE project_id=$1 ORDER BY created_at DESC', [id]),
       ]);
-      return { ...project, versions: versions.rows, documents: documents.rows, runs: runs.rows };
+      return { ...project, versions: versions.rows, documents: documents.rows };
     },
     async create(input) {
       const values = fields(input);
       const code = await resolveCode(input.repository_url, input.requested_ref);
       return transaction(pool, async db => {
         const id = randomUUID();
-        await db.query(`INSERT INTO research.projects(id,name,description,repository_url,requested_ref,technical_notes,complementary_text)
-          VALUES($1,$2,$3,$4,$5,$6,$7)`, [id,values.name,values.description,code.repository_url,code.requested_ref,values.technical_notes,values.complementary_text]);
+        await db.query(`INSERT INTO research.projects(id,name,description,repository_url,requested_ref)
+          VALUES($1,$2,$3,$4,$5)`, [id,values.name,values.description,code.repository_url,code.requested_ref]);
         await insertVersion(db, id, code);
         return get(id, db);
       });
@@ -53,8 +49,8 @@ export function createProjectService({ pool, store, resolveCode = resolveReposit
       const code = await resolveCode(input.repository_url, input.requested_ref);
       return transaction(pool, async db => {
         await get(id, db, true);
-        await db.query(`UPDATE research.projects SET name=$2,description=$3,repository_url=$4,requested_ref=$5,technical_notes=$6,
-          complementary_text=$7,updated_at=now() WHERE id=$1`, [id,values.name,values.description,code.repository_url,code.requested_ref,values.technical_notes,values.complementary_text]);
+        await db.query(`UPDATE research.projects SET name=$2,description=$3,repository_url=$4,requested_ref=$5,updated_at=now() WHERE id=$1`,
+        [id,values.name,values.description,code.repository_url,code.requested_ref]);
         await insertVersion(db, id, code);
         return get(id, db);
       });
@@ -85,24 +81,6 @@ export function createProjectService({ pool, store, resolveCode = resolveReposit
       const doc = (await pool.query('SELECT * FROM research.documents WHERE id=$1 AND project_id=$2', [id,projectId])).rows[0];
       assert(doc, 'Documento não encontrado.', 404);
       return { ...doc, ...(await store.json(doc.extraction)) };
-    },
-    async inspect(projectId, versionId) {
-      const version = (await pool.query('SELECT * FROM research.code_versions WHERE project_id=$1 AND id=$2',[projectId,versionId])).rows[0];
-      assert(version,'Versão não encontrada neste projeto.',404);
-      const previous=(await pool.query('SELECT artifact FROM research.inspections WHERE code_version_id=$1 ORDER BY created_at DESC LIMIT 1',[versionId])).rows[0];
-      const cachedFiles=previous ? (await store.json(previous.artifact)).files : [];
-      const inspection = await inspectCode(version,undefined,undefined,cachedFiles);
-      for(const module of inspection.modules)module.automation_plan=planModuleScopes(inspection,module.root).summary;
-      const artifact=await store.put(inspection);
-      const id=randomUUID();
-      const summary={...inspection,inspection_id:id,files:inspection.files.map(({content,...metadata})=>metadata)};
-      try {
-        await transaction(pool,async db=>{
-          await db.query('INSERT INTO research.inspections(id,project_id,code_version_id,artifact,summary) VALUES($1,$2,$3,$4,$5)',[id,projectId,versionId,artifact,JSON.stringify(summary)]);
-          await db.query('UPDATE research.code_versions SET inspection=$2 WHERE id=$1',[versionId,JSON.stringify(summary)]);
-        });
-      } catch(error){await store.remove(artifact);throw error;}
-      return summary;
     },
   };
 }

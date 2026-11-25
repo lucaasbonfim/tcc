@@ -1,5 +1,5 @@
 import {assert} from '../../research/shared/errors.js';
-import {csvCell} from '../../research/services/export.js';
+import {csvCell} from '../../research/shared/csv.js';
 import {testClassName} from '../agents/contracts.js';
 import {consumption} from './consumption.js';
 import {processingTime} from './time.js';

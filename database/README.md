@@ -1,6 +1,6 @@
 # Banco PostgreSQL
 
-A plataforma atual utiliza exclusivamente o schema `research`, evoluído pelas migrações aditivas em `migrations`. Execute dentro de `backend`:
+O schema `research` guarda projetos, versões do código e documentos; o schema `experiment` guarda o experimento. As migrações são aditivas: as tabelas do fluxo anterior (010 a 028, exceto o que é citado acima) foram mantidas e não são mais usadas. Execute dentro de `backend`:
 
 ```powershell
 npm run migrate
@@ -30,6 +30,13 @@ O runner aplica somente arquivos em `database/migrations`, sob transação e adv
 | 026 | Consulta A3 → A2 sobre script/versão/resultado, com integridade do vínculo e sessão filha A2 |
 | 027 | Condição autônoma, autorização inicial, elegibilidade técnica separada da revisão e fundação de eventos/snapshots |
 | 028 | Julgamentos humanos posteriores sobre execução ou snapshot, com referência/justificativa e autoria separadas |
+| 029 e 030 | Segmentos e regras do experimento, com congelamento |
+| 031 | Execuções, sessões, chamadas ao modelo e pausas |
+| 032 | Índices e consultas de recuperação |
+| 033 | Passos, apontamentos, casos, testes, revisões, execuções, pareceres e devoluções |
+| 034 | Consumo de cache por duração |
+| 035 | Gabarito fechado por hash, rodadas, julgamentos e decisões |
+| 036 | Conferência por amostra dos segmentos |
 
 API e worker recusam iniciar com migração pendente ou checksum divergente. A atualização não remove tabelas/dados históricos. Evidências e resultados possuem FKs para a cadeia da execução; não há importação manual de evidências pelo painel.
 
