@@ -5,9 +5,11 @@ const TYPE=/\b(class|interface|enum|record|@interface)\s+([A-Za-z_$][\w$]*)/;
 
 // Cópia do texto com comentários e literais trocados por espaços, para que chaves e parênteses
 // dentro deles não confundam a divisão. As posições continuam as mesmas.
-export function maskJava(source) {
+// Com `literals: false`, só os comentários são apagados.
+export function maskJava(source,{literals=true}={}) {
   let out='',i=0;
   const blank=end=>{out+=source.slice(i,end).replace(/[^\n]/g,' ');i=end;};
+  const literal=end=>{if(literals)blank(end);else{out+=source.slice(i,end);i=end;}};
   const closing=(mark,from)=>{const at=source.indexOf(mark,from);return at<0 ? source.length : at+mark.length;};
   while(i<source.length) {
     if(source.startsWith('//',i)){const end=source.indexOf('\n',i);blank(end<0 ? source.length : end);}
@@ -15,11 +17,11 @@ export function maskJava(source) {
     else if(source.startsWith('"""',i)) {
       let end=i+3;
       while(end<source.length && !source.startsWith('"""',end))end+=source[end]==='\\' ? 2 : 1;
-      blank(Math.min(source.length,end+3));
+      literal(Math.min(source.length,end+3));
     }else if(source[i]==='"' || source[i]==="'") {
       const quote=source[i];let end=i+1;
       while(end<source.length && source[end]!==quote && source[end]!=='\n')end+=source[end]==='\\' ? 2 : 1;
-      blank(Math.min(source.length,end+1));
+      literal(Math.min(source.length,end+1));
     }else out+=source[i++];
   }
   return out;
