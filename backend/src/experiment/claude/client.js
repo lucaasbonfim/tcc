@@ -20,8 +20,8 @@ export function claudeExecutable(env=process.env,platform=process.platform,exist
   return 'claude';
 }
 
-export function createClaudeClient({start=spawn,executable=claudeExecutable(),environment=claudeEnvironment()}={}) {
-  return async function call({workspace,prompt,timeoutMs,signal,...options}) {
+export function createClaudeClient({start=spawn,executable=claudeExecutable(),environment=corrections=>claudeEnvironment(process.env,corrections)}={}) {
+  return async function call({workspace,prompt,timeoutMs,signal,formatCorrections,...options}) {
     assert(typeof prompt==='string' && prompt.trim().length>0,'Entrada da chamada obrigatória.',422);
     assert(Number.isInteger(timeoutMs) && timeoutMs>0,'Limite de tempo inválido.',422);
     const cwd=resolve(workspace),args=buildArguments(options);
@@ -35,7 +35,7 @@ export function createClaudeClient({start=spawn,executable=claudeExecutable(),en
     function run() {
       return new Promise((done,reject)=>{
         // A entrada vai pela entrada padrão: não aparece na linha de comando nem tem limite de tamanho dela.
-        const child=start(executable,args,{cwd,env:environment,windowsHide:true,shell:false,stdio:['pipe','pipe','pipe']});
+        const child=start(executable,args,{cwd,env:environment(formatCorrections),windowsHide:true,shell:false,stdio:['pipe','pipe','pipe']});
         const stdout=[],stderr=[];let bytes=0,interruption=null;
         const stop=reason=>{interruption ??= reason;child.kill('SIGKILL');};
         const timer=setTimeout(()=>stop('timeout'),timeoutMs),abort=()=>stop('cancelled');

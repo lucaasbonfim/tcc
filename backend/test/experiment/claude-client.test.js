@@ -29,11 +29,11 @@ function fakeStart({stdout='',code=0,hang=false,error=null}={}) {
 
 test('entrega a entrada pela entrada padrão, sem shell, no diretório preparado',async()=>{
   const {start,calls}=fakeStart({stdout:good});
-  const call=createClaudeClient({start,executable:'claude',environment:{PATH:'x'}});
-  const response=await call({...request,workspace:'/tmp/caso'});
+  const call=createClaudeClient({start,executable:'claude',environment:corrections=>({PATH:'x',corrections})});
+  const response=await call({...request,workspace:'/tmp/caso',formatCorrections:1});
   assert.equal(response.failure,null);assert.deepEqual(response.output,{ok:true});
   assert.equal(calls[0].input,'entrada');assert.ok(!calls[0].args.includes('entrada'));
-  assert.equal(calls[0].options.shell,false);assert.match(calls[0].options.cwd,/caso$/);assert.deepEqual(calls[0].options.env,{PATH:'x'});
+  assert.equal(calls[0].options.shell,false);assert.match(calls[0].options.cwd,/caso$/);assert.deepEqual(calls[0].options.env,{PATH:'x',corrections:1});
 });
 
 test('tempo esgotado e cancelamento encerram o processo',async()=>{
