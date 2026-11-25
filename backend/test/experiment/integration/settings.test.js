@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createExecutionFixture,databaseUrl,withExperiment} from '../../../test-support/experiment-database.js';
+import {createExecutionSettings} from '../../../src/experiment/execution/settings.js';
+
+const options={skip:!databaseUrl};
+export const environmentOf=(overrides={})=>async()=>({claudeCodeVersion:'2.1.330',embedding:{model:'sintetico',digest:'digest-1'},...overrides});
+const input=(execution,extra={})=>({code_version_id:execution.code_version_id,segment_set_id:execution.segment_set_id,system_version:'original',repetitions:2,effort:'medium',
+  review_rounds:2,correction_cycles:3,retrieved_segments:5,retrieved_code_units:5,...extra});
+
+test('cria as repetições das duas configurações com a mesma configuração congelada',options,()=>withExperiment(async context=>{
+  const fixture=await createExecutionFixture(context),settings=createExecutionSettings({pool:context.pool,environment:environmentOf()});
+  const created=await settings.create(input(fixture));
+  assert.deepEqual(created.map(row=>[row.repetition,row.configuration]),[[1,'centralized'],[1,'multi_agent'],[2,'centralized'],[2,'multi_agent']]);
+  assert.equal(new Set(created.map(row=>row.settings_sha256)).size,1);
+  assert.equal(created[0].settings.model,'claude-sonnet-5-5');assert.ok(created[0].settings.instructions.central && created[0].settings.schemas.CASES_SCHEMA);
+  await settings.verify(created[0]);
+}));
+
+test('ambiente diferente do congelado impede o início',options,()=>withExperiment(async context=>{
+  const fixture=await createExecutionFixture(context),[execution]=await createExecutionSettings({pool:context.pool,environment:environmentOf()}).create(input(fixture));
+  const verify=overrides=>createExecutionSettings({pool:context.pool,environment:environmentOf(overrides)}).verify(execution);
+  await assert.rejects(verify({claudeCodeVersion:'2.1.331'}),/Versão do Claude Code mudou/);
+  await assert.rejects(verify({embedding:{model:'x',digest:'digest-2'}}),/embeddings/);
+  const settings=createExecutionSettings({pool:context.pool,environment:environmentOf()});
+  await assert.rejects(settings.verify({...execution,settings:{...execution.settings,instructions:{}}}),/Instruções/);
+  await assert.rejects(settings.verify({...execution,settings:{...execution.settings,review_rounds:9}}),/adulterada/);
+}));
+
+test('recusa rascunho, versão de outro projeto e valores inválidos',options,()=>withExperiment(async context=>{
+  const fixture=await createExecutionFixture(context),settings=createExecutionSettings({pool:context.pool,environment:environmentOf()});
+  for(const extra of [{effort:'ultra'},{review_rounds:-1},{repetitions:0},{configurations:['sem_revisor']},{system_version:'outra'},{retrieved_segments:0}])
+    await assert.rejects(settings.create(input(fixture,extra)),error=>error.statusCode===422);
+  await assert.rejects(settings.create(input(fixture,{code_version_id:fixture.project_id})),/não pertence/);
+  const {createSegmentSetService}=await import('../../../src/experiment/inputs/segment-sets.js'),{segmentsFile}=await import('../../../test-support/experiment-database.js');
+  const draft=await createSegmentSetService(context).import(context.project.id,context.document.id,segmentsFile(context.document,['O sistema deve permitir o registro.']));
+  await assert.rejects(settings.create(input(fixture,{segment_set_id:draft.id})),/Congele/);
+}));
