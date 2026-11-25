@@ -1,5 +1,7 @@
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
+import {dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {createAgentTasks} from './agents/tasks.js';
 import {createAgentCalls} from './claude/agent-calls.js';
 import {claudeExecutable,createClaudeClient} from './claude/client.js';
@@ -26,9 +28,15 @@ export async function claudeCodeVersion() {
   return stdout.match(/\d+\.\d+\.\d+/)?.[0] ?? null;
 }
 
+// Commit da aplicação em uso e se há arquivos versionados alterados em relação a ele.
+export async function applicationVersion({run=exec,cwd=dirname(fileURLToPath(import.meta.url))}={}) {
+  const git=async(...args)=>(await run('git',args,{cwd,windowsHide:true,timeout:30000})).stdout.trim();
+  return {commit:await git('rev-parse','HEAD'),modified:(await git('status','--porcelain','--untracked-files=no','--',':/'))!==''};
+}
+
 // Montagem das partes reais. Os testes montam as mesmas partes com substitutos.
 export function createExperimentServices({pool,store,embeddings=createEmbeddings(),client=createClaudeClient(),workspaces=createWorkspaces(),executor=createProjectExecutorClient(),withSource,
-  environment=async()=>({claudeCodeVersion:await claudeCodeVersion(),embedding:await embeddings.identity()})}) {
+  environment=async()=>({claudeCodeVersion:await claudeCodeVersion(),application:await applicationVersion(),embedding:await embeddings.identity()})}) {
   const calls=createAgentCalls({pool,store,client,workspaces}),artifacts=createArtifacts({pool}),pauses=createPauseControl({pool});
   const settings=createExecutionSettings({pool,environment});
   const run=createOrchestrator({pool,artifacts,calls,tasks:createAgentTasks({calls}),pauses,settings,executor,

@@ -13,7 +13,7 @@ import {errorHandler} from '../../../src/middlewares/errorHandler.js';
 
 const options={skip:!databaseUrl};
 const withApi=action=>withExperiment(context=>withOrchestrator(context,{},async flow=>{
-  const {pool}=flow,pass=(_request,_response,next)=>next(),environment=async()=>({claudeCodeVersion:'2.1.330',embedding:{model:'s',digest:'digest-1'}});
+  const {pool}=flow,pass=(_request,_response,next)=>next(),environment=async()=>({claudeCodeVersion:'2.1.330',application:{commit:'c'.repeat(40),modified:false},embedding:{model:'s',digest:'digest-1'}});
   const executions=createExecutionService({pool,settings:createExecutionSettings({pool,environment}),queue:createQueue({pool,pauses:createPauseControl({pool}),run:async()=>{}}),report:createReport({pool})});
   const app=express();app.use(express.json());app.use(createExperimentRouter({segmentSets:{},executions,authorize:pass,origin:pass}));app.use(errorHandler);
   const server=app.listen(0),base=`http://127.0.0.1:${server.address().port}/projects/${context.project.id}`;

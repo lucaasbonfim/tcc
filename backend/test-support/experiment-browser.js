@@ -19,5 +19,5 @@ export function createExperimentFixture({pool,store,root}) {
     compilation:{exit_code:0,stdout:'',stderr:''},execution:{exit_code:0,timed_out:false,stderr:''},stdout:'',stderr:'',duration_ms:1})};
   const client=simulatedClient({script:{avaliacao:({cases})=>({avaliacoes:cases.map((code,index)=>evaluation(code,index===0 ? 'divergencia' : 'conforme'))})}});
   return createExperimentServices({pool,store,embeddings,withSource,executor,client,workspaces:createWorkspaces(join(root,'workspaces')),
-    environment:async()=>({claudeCodeVersion:'2.1.330',embedding:await embeddings.identity()})});
+    environment:async()=>({claudeCodeVersion:'2.1.330',application:{commit:'c'.repeat(40),modified:false},embedding:await embeddings.identity()})});
 }

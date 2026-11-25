@@ -4,7 +4,7 @@ import {createExecutionFixture,databaseUrl,withExperiment} from '../../../test-s
 import {createExecutionSettings} from '../../../src/experiment/execution/settings.js';
 
 const options={skip:!databaseUrl};
-export const environmentOf=(overrides={})=>async()=>({claudeCodeVersion:'2.1.330',embedding:{model:'sintetico',digest:'digest-1'},...overrides});
+export const environmentOf=(overrides={})=>async()=>({claudeCodeVersion:'2.1.330',application:{commit:'c'.repeat(40),modified:false},embedding:{model:'sintetico',digest:'digest-1'},...overrides});
 const input=(execution,extra={})=>({code_version_id:execution.code_version_id,segment_set_id:execution.segment_set_id,system_version:'original',repetitions:2,effort:'medium',
   review_rounds:2,correction_cycles:3,retrieved_segments:5,retrieved_code_units:5,...extra});
 
@@ -14,7 +14,9 @@ test('cria as repetições das duas configurações com a mesma configuração c
   assert.deepEqual(created.map(row=>[row.repetition,row.configuration]),[[1,'centralized'],[1,'multi_agent'],[2,'centralized'],[2,'multi_agent']]);
   assert.equal(new Set(created.map(row=>row.settings_sha256)).size,1);
   assert.equal(created[0].settings.model,'claude-sonnet-5-5');assert.ok(created[0].settings.instructions.central && created[0].settings.schemas.CASES_SCHEMA);
+  assert.equal(created[0].settings.application.commit,'c'.repeat(40));assert.match(created[0].settings.instruction_files['tarefa-casos.md'],/^[a-f0-9]{64}$/);
   await settings.verify(created[0]);
+  await assert.rejects(createExecutionSettings({pool:context.pool,environment:environmentOf({application:null})}).create(input(fixture)),/Commit da aplicação/);
 }));
 
 test('ambiente diferente do congelado impede o início',options,()=>withExperiment(async context=>{

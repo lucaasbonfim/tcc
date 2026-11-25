@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {sha256} from '../../../../shared/execution-protocol.js';
 import {assert,transaction} from '../../research/shared/errors.js';
 import * as contracts from '../agents/contracts.js';
-import {instructionsManifest} from '../agents/instructions.js';
+import {instructionFiles,instructionsManifest} from '../agents/instructions.js';
 import {TASK_LIMITS} from '../agents/tasks.js';
 import {CLAUDE_MODEL,EFFORT_LEVELS} from '../claude/arguments.js';
 import {MAX_FORMAT_CORRECTIONS} from '../claude/environment.js';
@@ -15,16 +15,17 @@ export const schemasManifest=()=>Object.fromEntries(Object.entries(contracts).fi
 // Tudo o que precisa ser igual entre repetições e configurações fica aqui e é identificado por hash.
 // A configuração (centralizada ou multiagente) e a repetição ficam fora do hash de propósito.
 export function buildSettings(input,environment) {
-  const {embedding,claudeCodeVersion}=environment;
+  const {embedding,claudeCodeVersion,application}=environment;
   assert(EFFORT_LEVELS.includes(input.effort),'Nível de esforço inválido.',422);
   assert(/^\d+\.\d+\.\d+/.test(claudeCodeVersion ?? ''),'Versão do Claude Code não identificada.',503);
   assert(embedding?.digest,'Modelo de embeddings não identificado.',503);
+  assert(/^[a-f0-9]{40}$/.test(application?.commit ?? ''),'Commit da aplicação não identificado.',503);
   return {model:CLAUDE_MODEL,effort:input.effort,claude_code_version:claudeCodeVersion,
     review_rounds:integer(input.review_rounds,0,10,'Rodadas de revisão'),correction_cycles:integer(input.correction_cycles,0,10,'Ciclos de correção'),
     format_corrections:MAX_FORMAT_CORRECTIONS,task_limits:TASK_LIMITS,
     retrieval:{requirements:integer(input.retrieved_segments,1,50,'Segmentos recuperados'),code:integer(input.retrieved_code_units,1,50,'Unidades de código recuperadas'),
       rank_constant:RANK_CONSTANT,embedding_model:embedding.model,embedding_digest:embedding.digest},
-    executor_limits:input.executor_limits ?? null,instructions:instructionsManifest(),schemas:schemasManifest()};
+    executor_limits:input.executor_limits ?? null,application,instructions:instructionsManifest(),instruction_files:instructionFiles(),schemas:schemasManifest()};
 }
 
 export function createExecutionSettings({pool,environment}) {

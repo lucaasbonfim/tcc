@@ -48,7 +48,7 @@ export async function withOrchestrator(context,{script={},execute,configuration=
   const root=await mkdtemp(join(tmpdir(),'tcc-orchestrator-')),log=[];
   const clientFor=simulatedClient({script,log});
   try {
-    const {pool,store}=context,artifacts=createArtifacts({pool}),environment=async()=>({claudeCodeVersion:'2.1.330',embedding:{model:'sintetico',digest:'digest-1'}});
+    const {pool,store}=context,artifacts=createArtifacts({pool}),environment=async()=>({claudeCodeVersion:'2.1.330',application:{commit:'c'.repeat(40),modified:false},embedding:{model:'sintetico',digest:'digest-1'}});
     const fixture=await createExecutionFixture(context),settings=createExecutionSettings({pool,environment});
     const [execution]=await settings.create({code_version_id:fixture.code_version_id,segment_set_id:fixture.segment_set_id,system_version:'original',repetitions:1,configurations:[configuration],
       effort:'medium',review_rounds:2,correction_cycles:2,retrieved_segments:3,retrieved_code_units:3,...limits});

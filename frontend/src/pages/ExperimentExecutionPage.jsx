@@ -26,6 +26,7 @@ function Overview({data}) {
         <div><dt>Commit</dt><dd><code>{execution.commit_sha}</code></dd></div><div><dt>Segmentos (versão {execution.segment_set_version})</dt><dd><code>{execution.segment_set_sha256}</code></dd></div>
         <div><dt>Modelo e esforço</dt><dd>{settings.model} · {EFFORT_LABELS[settings.effort]}</dd></div><div><dt>Claude Code</dt><dd>{settings.claude_code_version}</dd></div>
         <div><dt>Rodadas de revisão e ciclos</dt><dd>{settings.review_rounds} e {settings.correction_cycles}</dd></div><div><dt>Segmentos e unidades recuperados</dt><dd>{settings.retrieval.requirements} e {settings.retrieval.code}</dd></div>
+        <div><dt>Commit da aplicação</dt><dd>{settings.application ? <><code>{settings.application.commit}</code>{settings.application.modified && ' (com alterações não registradas)'}</> : '—'}</dd></div>
         <div><dt>Embeddings</dt><dd>{settings.retrieval.embedding_model}</dd></div><div><dt>Hash da configuração</dt><dd><code>{execution.settings_sha256}</code></dd></div>
       </dl></Card>
     <Card><div className="section-heading"><h2>Passos concluídos</h2><span>{data.steps.length}</span></div>
