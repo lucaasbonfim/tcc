@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {experiment} from '../services/experiment.service';
 import Button from './Button';
 import Card from './Card';
+import ExperimentSegmentCheck from './ExperimentSegmentCheck';
 
 const CHECKS={found:'Localizado no documento',not_found:'Não localizado',transcribed:'Transcrito de imagem'};
 const missing='não informado';
@@ -42,6 +43,7 @@ export default function ExperimentSegmentSet({set,projectId,busy,act}) {
     <Card><div className="section-heading"><h2>Segmentos</h2><span>{set.segments.length}</span></div>
       {set.segments.map(segment=><Segment key={segment.id} segment={segment} editable={editable} busy={busy} onConfirm={confirm}/>)}
     </Card>
+    <ExperimentSegmentCheck set={set} projectId={projectId} busy={busy} act={act}/>
     {editable && <Card><div className="section-heading"><div><h2>Congelar</h2><p>Depois de congelado, o conjunto não pode ser alterado. Uma mudança exige nova versão.</p></div></div>
       {set.pending_confirmations>0 && <p className="notice compact">{set.pending_confirmations} segmento(s) aguardando confirmação do texto.</p>}
       <Button disabled={busy || set.pending_confirmations>0 || set.rules.length===0} onClick={()=>act(()=>experiment.post(`${base}/freeze`))}>Congelar versão {set.version}</Button>
