@@ -42,10 +42,13 @@ test('arquivo essencial não lido impede a aceitação da saída; os demais são
   const output={apontamentos:[],duvidas:[]};
   assert.deepEqual(made[0].validate(output,{tool_uses:[]}),['arquivo da tarefa não lido: segmentos.md']);
   assert.deepEqual(made[0].validate(output,{tool_uses:[{tool:'Read',failed:false,input:{file_path:'C:/w/segmentos.md'}}]}),[]);
+  const use=file_path=>({tool:'Read',failed:false,input:{file_path}}),built={testes:[{codigo_caso:cases[0].code,pacote:null,codigo:tests[0].code,impedimento:null}]};
+  await tasks.buildTests('s',{cases,segments,code});
+  assert.deepEqual(made[1].validate(built,{tool_uses:[use('casos.json')]}),[]);
+  assert.deepEqual(made[1].validate(built,{tool_uses:[use('requisitos.md')]}),['arquivo da tarefa não lido: casos.json']);
+  // O agente central já leu os requisitos e escreveu os testes na mesma sessão: nada disso pode ser exigido de novo.
   await tasks.review('s',{cases,tests,segments,code});
-  const use=file_path=>({tool:'Read',failed:false,input:{file_path}}),review={revisoes:[{codigo_caso:cases[0].code,decisao:'liberado',problemas:[]}]};
-  assert.deepEqual(made[1].validate(review,{tool_uses:[use('casos.json'),use('testes/PROJ_R01_C01_Test.java')]}),[]);
-  assert.deepEqual(made[1].validate(review,{tool_uses:[use('casos.json'),use('requisitos.md')]}),['arquivo da tarefa não lido: testes/PROJ_R01_C01_Test.java']);
+  assert.deepEqual(made[2].validate({revisoes:[{codigo_caso:cases[0].code,decisao:'liberado',problemas:[]}]},{tool_uses:[]}),[]);
 });
 
 test('a mensagem lista a tarefa e os arquivos e usa o esquema correspondente',async()=>{

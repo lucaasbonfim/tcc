@@ -2,10 +2,9 @@ import * as contracts from './contracts.js';
 import * as inputs from './inputs.js';
 
 export const TASK_LIMITS=Object.freeze({maxTurns:60,timeoutMs:1800000});
-// Sem estes arquivos a tarefa não pode ter sido feita. A consulta aos demais, como o código, é decisão
-// do agente e fica registrada. Na elaboração dos casos, os segmentos já foram lidos na análise.
-const REQUIRED=Object.freeze({analise:/^segmentos/,casos:/^regras/,testes:/^(casos|requisitos)/,correcao:/^(pedidos|testes\/)/,revisao:/^(casos|testes\/)/,
-  avaliacao:/^(casos|testes\/|registros\/)/,devolucao:/^pedidos/});
+// Arquivos que são novos para a sessão nas duas configurações. Exigir a releitura do que o agente central já
+// leu ou produziu recusaria as saídas dele, e não as dos agentes separados. A consulta aos demais fica registrada.
+const REQUIRED=Object.freeze({analise:/^segmentos/,casos:/^regras/,testes:/^casos/,correcao:/^pedidos/,revisao:null,avaliacao:/^registros\//,devolucao:/^pedidos/});
 const codes=cases=>cases.map(item=>item.code),ids=segments=>segments.map(segment=>segment.internal_id);
 
 // Cada tarefa prepara somente o que o agente pode ver, pede a saída no esquema e confere o resultado.
@@ -14,7 +13,7 @@ export function createAgentTasks({calls,limits=TASK_LIMITS}) {
   async function run(session,task,files,schema,validate,{signal,notes}={}) {
     const request={task,files,prompt:inputs.taskPrompt(task,files,notes),schema,...limits};
     return calls.call(session,request,{signal,validate:(output,read)=>{
-      const unread=inputs.unreadFiles(files,read.tool_uses).filter(path=>REQUIRED[task].test(path));
+      const unread=inputs.unreadFiles(files,read.tool_uses).filter(path=>REQUIRED[task]?.test(path));
       return [...unread.map(path=>`arquivo da tarefa não lido: ${path}`),...validate(output)];
     }});
   }
