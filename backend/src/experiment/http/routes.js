@@ -4,21 +4,21 @@ import {requireAdmin} from '../../middlewares/auth.js';
 import {trustedOrigin} from '../../middlewares/trustedOrigin.js';
 import {assert,fail,uuid} from '../../research/shared/errors.js';
 
-const MAX_FILE='8mb';
+const MAX_FILE='8mb',XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 function jsonFile(request) {
   assert(Buffer.isBuffer(request.body) && request.body.length>0,'Envie o arquivo JSON.');
   try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(request.body).replace(/^﻿/,''));}
   catch{return fail(422,'Arquivo não é um JSON válido em UTF-8.');}
 }
 
-export function createExperimentRouter({segmentSets,executions,authorize=requireAdmin,origin=trustedOrigin,requestLimit=300,importLimit=60}) {
+export function createExperimentRouter({segmentSets,executions,references,judgement,authorize=requireAdmin,origin=trustedOrigin,requestLimit=300,importLimit=60}) {
   const router=Router(),handler=action=>async(request,response)=>response.json({data:await action(request)});
   const limit=(value,message)=>rateLimit({windowMs:15*60*1000,limit:value,message:{error:message}});
   router.use(authorize,origin,limit(requestLimit,'Limite de requisições atingido. Tente mais tarde.'));
   const imports=limit(importLimit,'Limite de importações atingido. Tente mais tarde.');
   // O arquivo segue como binário para não depender do limite geral de corpo JSON da API.
   const file=raw({type:'application/octet-stream',limit:MAX_FILE,inflate:false});
-  for(const name of ['projectId','documentId','setId','executionId'])router.param(name,(_request,_response,next,value)=>{uuid(value);next();});
+  for(const name of ['projectId','documentId','setId','executionId','roundId'])router.param(name,(_request,_response,next,value)=>{uuid(value);next();});
 
   router.get('/projects/:projectId/segment-sets',handler(({params})=>segmentSets.list(params.projectId)));
   router.get('/projects/:projectId/segment-sets/:setId',handler(({params})=>segmentSets.detail(params.projectId,params.setId)));
@@ -47,5 +47,35 @@ export function createExperimentRouter({segmentSets,executions,authorize=require
     const ids=typeof query.executions==='string' && query.executions ? query.executions.split(',').map(uuid) : [];
     response.attachment(`${params.table.replace(/[^a-z0-9_]/g,'')}.csv`).type('text/csv').send(await executions.table(params.projectId,params.table,ids));
   });
+
+  const workbook=request=>{assert(Buffer.isBuffer(request.body) && request.body.length>0,'Envie a planilha.');return request.body;};
+  const sendWorkbook=(response,name,buffer)=>response.attachment(`${name}.xlsx`).type(XLSX).send(buffer);
+  const object=body=>{assert(body && typeof body==='object' && !Array.isArray(body),'Envie um objeto JSON.');return body;};
+  router.get('/projects/:projectId/references',handler(({params})=>references.status(params.projectId)));
+  router.get('/projects/:projectId/references/:kind/segment-sets/:setId/template.xlsx',async({params},response)=>
+    sendWorkbook(response,`gabarito-${params.kind}`,await references.template(params.projectId,params.kind,params.setId)));
+  router.post('/projects/:projectId/references/:kind/segment-sets/:setId/commitment',imports,file,async(request,response)=>{
+    const {projectId,kind,setId}=request.params;response.status(201).json({data:await references.commit(projectId,kind,setId,workbook(request))});
+  });
+  router.post('/projects/:projectId/references/:kind/segment-sets/:setId/content',imports,file,async(request,response)=>{
+    const {projectId,kind,setId}=request.params;response.status(201).json({data:await references.import(projectId,kind,setId,workbook(request))});
+  });
+
+  const round='/projects/:projectId/judgement-rounds/:roundId';
+  router.get('/projects/:projectId/judgement-rounds',handler(({params})=>judgement.list(params.projectId)));
+  router.post('/projects/:projectId/judgement-rounds',imports,async(request,response)=>{
+    const body=object(request.body);if(Array.isArray(body.execution_ids))body.execution_ids.forEach(uuid);
+    response.status(201).json({data:await judgement.create(request.params.projectId,body)});
+  });
+  router.get(round,handler(({params})=>judgement.summary(params.projectId,params.roundId)));
+  router.get(`${round}/judges/:judge/workbook.xlsx`,async({params},response)=>
+    sendWorkbook(response,`julgamento-${params.judge}`,await judgement.workbook(params.projectId,params.roundId,params.judge)));
+  router.post(`${round}/judges/:judge/answers`,imports,file,async(request,response)=>{
+    const {projectId,roundId,judge}=request.params;response.status(201).json({data:await judgement.importAnswers(projectId,roundId,judge,workbook(request))});
+  });
+  router.get(`${round}/discussion`,handler(({params})=>judgement.discussion(params.projectId,params.roundId)));
+  router.put(`${round}/items/:code/decision`,handler(({params,body})=>judgement.consolidate(params.projectId,params.roundId,params.code,object(body))));
+  router.get(`${round}/results.csv`,async({params},response)=>
+    response.attachment(`julgamento-${params.roundId}.csv`).type('text/csv').send(await judgement.csv(params.projectId,params.roundId)));
   return router;
 }

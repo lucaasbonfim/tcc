@@ -12,6 +12,8 @@ import {createPauseControl} from './execution/pauses.js';
 import {createExecutionService} from './execution/executions.js';
 import {createQueue} from './execution/queue.js';
 import {createExecutionSettings} from './execution/settings.js';
+import {createReferenceService} from './judgement/references.js';
+import {createJudgementService} from './judgement/rounds.js';
 import {createReport} from './metrics/report.js';
 import {createEmbeddings} from './retrieval/embeddings.js';
 import {createRetrievalIndexes} from './retrieval/indexes.js';
@@ -30,6 +32,6 @@ export function createExperimentServices({pool,store,embeddings=createEmbeddings
   const settings=createExecutionSettings({pool,environment});
   const run=createOrchestrator({pool,artifacts,calls,tasks:createAgentTasks({calls}),pauses,settings,executor,
     indexes:createRetrievalIndexes({pool,embeddings,withSource}),search:createSearch({pool,embeddings})});
-  const queue=createQueue({pool,run,pauses}),report=createReport({pool});
-  return {settings,artifacts,pauses,run,queue,report,executions:createExecutionService({pool,settings,queue,report})};
+  const queue=createQueue({pool,run,pauses}),report=createReport({pool}),references=createReferenceService({pool});
+  return {settings,artifacts,pauses,run,queue,report,executions:createExecutionService({pool,settings,queue,report}),references,judgement:createJudgementService({pool,store,references})};
 }

@@ -42,3 +42,18 @@ test('erros do serviço mantêm o código e a mensagem',()=>withServer({
 test('sem autorização nada é processado',()=>withServer({list:async()=>assert.fail('não deveria executar')},async base=>{
   assert.equal((await fetch(`${base}/projects/${project}/segment-sets`)).status,401);
 },{authorize:(_request,_response,next)=>next(Object.assign(new Error('Sessao nao autorizada.'),{statusCode:401}))}));
+
+test('planilhas seguem como binário e chegam inteiras ao serviço',()=>{
+  const received=[],content=Buffer.from([80,75,3,4,255]),judgement={workbook:async()=>content,importAnswers:async(...args)=>{received.push(args);return {id:other};},create:async()=>assert.fail('não deveria executar')};
+  const references={commit:async(...args)=>{received.push(args);return {sha256:'x'};}};
+  return withServer({},async base=>{
+    const round=`${base}/projects/${project}/judgement-rounds/${other}`,download=await fetch(`${round}/judges/A1/workbook.xlsx`);
+    assert.match(download.headers.get('content-type'),/spreadsheetml/);assert.deepEqual(Buffer.from(await download.arrayBuffer()),content);
+    assert.equal((await upload(`${round}/judges/A1/answers`,'POST',content)).status,201);
+    assert.equal((await upload(`${base}/projects/${project}/references/requirements/segment-sets/${other}/commitment`,'POST',content)).status,201);
+    assert.deepEqual(received,[[project,other,'A1',content],[project,'requirements',other,content]]);
+    assert.equal((await fetch(`${round}/judges/A1/answers`,{method:'POST'})).status,400);
+    const invalid=await fetch(`${base}/projects/${project}/judgement-rounds`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({execution_ids:['x']})});
+    assert.equal(invalid.status,400);
+  },{judgement,references});
+});

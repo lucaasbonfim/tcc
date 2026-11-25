@@ -4,5 +4,5 @@ import {createSegmentSetService} from './inputs/segment-sets.js';
 import {createExperimentRouter} from './http/routes.js';
 import {createExperimentServices} from './services.js';
 
-const store=createArtifactStore();
-export default createExperimentRouter({segmentSets:createSegmentSetService({pool,store}),executions:createExperimentServices({pool,store}).executions});
+const store=createArtifactStore(),{executions,references,judgement}=createExperimentServices({pool,store});
+export default createExperimentRouter({segmentSets:createSegmentSetService({pool,store}),executions,references,judgement});
