@@ -1,5 +1,5 @@
 policy.local.json
-journal/
+journal*/
 vendor/**/*.jar
 .env
 *.key
