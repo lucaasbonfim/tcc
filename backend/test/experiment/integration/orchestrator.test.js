@@ -32,13 +32,13 @@ test('centralizada: uma sessão para análise, casos, testes e revisão; avaliad
 }));
 
 test('revisão devolve, corrige e respeita o limite de rodadas',options,()=>scenario({script:{casos:oneCase,
-  revisao:({cases,count})=>({revisoes:cases.map(codigo_caso=>({codigo_caso,decisao:'devolvido',problemas:[{...problem,motivo:`Problema ${count}`}]}))})}},async({run,tasks,cases,log,pool,runs})=>{
+  revisao:({cases,count})=>({revisoes:cases.map(codigo_caso=>({codigo_caso,decisao:'devolvido',problemas:[{...problem,motivo:`Problema ${count}`}]}))})}},async({run,tasks,cases,log,pool,execution,runs})=>{
   await run();
   assert.deepEqual(tasks(),['analise','casos','testes','revisao','correcao','revisao','correcao','revisao']);
   assert.deepEqual(await statuses(cases),[['PROJ-R01-C01','withheld',null]]);assert.equal(runs.length,0);
   assert.match(log.find(item=>item.task==='correcao').content,/Problema 1/);
-  const versions=(await pool.query('SELECT version,cycle,round FROM experiment.unit_tests ORDER BY version')).rows;
-  assert.deepEqual(versions.slice(-3).map(row=>[row.version,row.cycle,row.round]),[[1,0,0],[2,0,1],[3,0,2]].slice(-3));
+  const versions=(await pool.query('SELECT t.version,t.cycle,t.round FROM experiment.unit_tests t JOIN experiment.cases c ON c.id=t.case_id WHERE c.execution_id=$1 ORDER BY t.version',[execution.id])).rows;
+  assert.deepEqual(versions.map(row=>[row.version,row.cycle,row.round]),[[1,0,0],[2,0,1],[3,0,2]]);
 }));
 
 test('devolução corrigida volta pelo caminho completo e conta como resolvida',options,()=>scenario({script:{casos:oneCase,
