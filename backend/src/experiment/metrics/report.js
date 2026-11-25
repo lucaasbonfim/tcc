@@ -5,7 +5,7 @@ import {consumption} from './consumption.js';
 import {processingTime} from './time.js';
 
 const NONE='';
-const table=rows=>{
+export const table=rows=>{
   const header=Object.keys(rows[0] ?? {});
   return `﻿${[header,...rows.map(row=>header.map(key=>row[key]))].map(row=>row.map(value=>csvCell(Array.isArray(value) ? value.join(' ') : value ?? NONE)).join(',')).join('\r\n')}`;
 };
