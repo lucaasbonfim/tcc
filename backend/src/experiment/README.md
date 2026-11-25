@@ -8,5 +8,6 @@ experiment/
   claude/    invocação isolada do Claude Code
   execution/ executor, pausas e andamento da execução
   http/      rotas Express
+  retrieval/ índices, representações e busca
   inputs/    segmentos e regras: validação, importação e congelamento
 ```

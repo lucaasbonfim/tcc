@@ -1,6 +1,6 @@
 // Divide um arquivo Java em unidades de recuperação, sem alterar o texto: uma classe pequena é
 // uma unidade; uma classe grande vira uma unidade com cabeçalho e campos e uma por método.
-const WHOLE_CLASS=4000,MAX_UNIT=20000;
+const WHOLE_CLASS=4000;
 const TYPE=/\b(class|interface|enum|record|@interface)\s+([A-Za-z_$][\w$]*)/;
 
 // Cópia do texto com comentários e literais trocados por espaços, para que chaves e parênteses
@@ -78,7 +78,7 @@ const trimRange=(source,start,end)=>{
 
 export function javaUnits(path,source) {
   const mask=maskJava(source),units=[];
-  const add=(kind,symbol,text)=>{if(text.trim())units.push({key:`${path}#${symbol}`,path,kind,symbol,content:text.slice(0,MAX_UNIT)});};
+  const add=(kind,symbol,text)=>{if(text.trim())units.push({key:`${path}#${symbol}`,path,kind,symbol,content:text});};
   function type(start,end,open,outer) {
     const declaration=mask.slice(start,open).match(TYPE);if(!declaration)return false;
     const name=outer ? `${outer}.${declaration[2]}` : declaration[2],[from,to]=trimRange(source,start,end),close=end-1;
