@@ -47,6 +47,7 @@ export async function buildProjectImage({source,commitSha,baseImage},{runDocker=
     await mkdir(join(context,'dependencies'));await mkdir(join(context,'libraries'));
     for(const library of await libraries())await cp(library.path,join(context,'libraries',library.name));
     await cp(fromExecutor('images/Dockerfile.project'),join(context,'Dockerfile'));
+    await cp(fromExecutor('runner/run-project.mjs'),join(context,'run-project.mjs'));
     const sources=await hashDirectory(join(context,'sources'));
     ensure(sources.files.some(file=>file.path.endsWith('.java')),'Project without Java sources');
 
@@ -60,7 +61,8 @@ export async function buildProjectImage({source,commitSha,baseImage},{runDocker=
 
     const identity={commit_sha:commitSha,base_image:baseImage,maven_image:MAVEN_IMAGE,pom_sha256:sha256(await readFile(join(context,'pom.xml'))),
       sources_sha256:sources.sha256,resources_sha256:(await hashDirectory(join(context,'resources'))).sha256,
-      dependencies_sha256:dependencies.sha256,libraries_sha256:(await hashDirectory(join(context,'libraries'))).sha256};
+      dependencies_sha256:dependencies.sha256,libraries_sha256:(await hashDirectory(join(context,'libraries'))).sha256,
+      runner_sha256:sha256(await readFile(join(context,'run-project.mjs'))),dockerfile_sha256:sha256(await readFile(join(context,'Dockerfile')))};
     const tag=`tcc-project:${sha256(identity).slice(0,32)}`;
     await run(['build','--network=none','--build-arg',`BASE_IMAGE=${baseImage}`,'--label',`tcc.project.commit=${commitSha}`,
       '--label',`tcc.project.identity=${sha256(identity)}`,'-t',tag,context],{timeout:600000,maxBytes:16*1024*1024},'Project compilation failed');

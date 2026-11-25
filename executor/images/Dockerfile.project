@@ -10,6 +10,8 @@ COPY sources/ /tmp/sources/
 RUN find /tmp/sources -name '*.java' > /tmp/sources.list \
  && javac -nowarn -parameters -proc:full -encoding UTF-8 -cp "/opt/project/dependencies/*" -d /opt/project/classes @/tmp/sources.list \
  && rm -rf /tmp/sources /tmp/sources.list
-RUN chmod -R a+rX,go-w /opt/project
+COPY run-project.mjs /opt/research/run-project.mjs
+RUN chmod -R a+rX,go-w /opt/project /opt/research/run-project.mjs
 USER 1000:1000
 WORKDIR /work
+ENTRYPOINT ["/usr/local/bin/node", "/opt/research/run-project.mjs"]
