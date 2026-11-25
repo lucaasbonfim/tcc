@@ -2,7 +2,7 @@ import {spawn} from 'node:child_process';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {ensure} from '../../shared/execution-protocol.js';
+import {ensure} from './execution-protocol.js';
 
 export const REPOSITORY=/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 export const COMMIT=/^[a-f0-9]{40}$/;

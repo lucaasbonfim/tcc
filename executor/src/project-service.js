@@ -4,7 +4,7 @@ import {ensure,sha256} from '../../shared/execution-protocol.js';
 import {authorized} from './service.js';
 import {buildProjectImage} from './project-image.js';
 import {executeProjectTest,validateProjectRequest} from './project-execution.js';
-import {COMMIT,REPOSITORY,withProjectSource} from './project-source.js';
+import {COMMIT,REPOSITORY,withProjectSource} from '../../shared/project-source.js';
 
 const MAX_BODY=256*1024,MAX_QUEUED=64;
 const defaultPrepare=(project,baseImage)=>withProjectSource(project,source=>buildProjectImage({source,commitSha:project.commitSha,baseImage}));

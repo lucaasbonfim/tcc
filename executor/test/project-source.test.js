@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {access} from 'node:fs/promises';
-import {withProjectSource} from '../src/project-source.js';
+import {withProjectSource} from '../../shared/project-source.js';
 
 const project={repositoryUrl:'https://github.com/example/repo',commitSha:'a'.repeat(40)};
 const fakeGit=(overrides={})=>{
