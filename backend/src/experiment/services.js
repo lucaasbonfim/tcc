@@ -9,8 +9,10 @@ import {createArtifacts} from './execution/artifacts.js';
 import {createProjectExecutorClient} from './execution/executor-client.js';
 import {createOrchestrator} from './execution/orchestrator.js';
 import {createPauseControl} from './execution/pauses.js';
+import {createExecutionService} from './execution/executions.js';
 import {createQueue} from './execution/queue.js';
 import {createExecutionSettings} from './execution/settings.js';
+import {createReport} from './metrics/report.js';
 import {createEmbeddings} from './retrieval/embeddings.js';
 import {createRetrievalIndexes} from './retrieval/indexes.js';
 import {createSearch} from './retrieval/search.js';
@@ -28,5 +30,6 @@ export function createExperimentServices({pool,store,embeddings=createEmbeddings
   const settings=createExecutionSettings({pool,environment});
   const run=createOrchestrator({pool,artifacts,calls,tasks:createAgentTasks({calls}),pauses,settings,executor,
     indexes:createRetrievalIndexes({pool,embeddings,withSource}),search:createSearch({pool,embeddings})});
-  return {settings,artifacts,pauses,run,queue:createQueue({pool,run,pauses})};
+  const queue=createQueue({pool,run,pauses}),report=createReport({pool});
+  return {settings,artifacts,pauses,run,queue,report,executions:createExecutionService({pool,settings,queue,report})};
 }
