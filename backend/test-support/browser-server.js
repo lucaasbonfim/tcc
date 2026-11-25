@@ -28,6 +28,7 @@ import {executionAgentFixtureTurn} from './execution-agent-fixture.js';
 import {scriptReviewFixtureTurn} from './script-review-fixture.js';
 import {createExperimentRouter} from '../src/experiment/http/routes.js';
 import {createSegmentSetService} from '../src/experiment/inputs/segment-sets.js';
+import {createExperimentFixture} from './experiment-browser.js';
 import {requireAdmin} from '../src/middlewares/auth.js';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -97,6 +98,7 @@ const processor=createResearchOrchestrator({pool,store,executorClient,generate,g
   const output=JSON.parse((await generate({input:{scope:{commit_sha:task.commit_sha},test_cases:cases}})).raw);
   return fixtureTurn([{id:'submit',name:'submit_automation',args:{scope_id:responses.find(r=>r.name==='prepare_automation_scope').response.scope_id,output}}]);
 }});
+const experiment=createExperimentFixture({pool,store,root});
 const app = express();
 app.use(cors({origin:process.env.FRONTEND_URL,credentials:true}));
 app.use(cookieParser()); app.use(express.json({limit:'256kb'}));
@@ -104,12 +106,14 @@ const {default:authRoutes} = await import('../src/routes/auth.routes.js');
 app.use('/api/auth',authRoutes);
 // All E2E workflows share one loopback IP. Keep their cumulative fixture imports separate from the production default.
 app.use('/api/research',createResearchRouter({projects,runs,store,importLimit:300,requestLimit:10000,automation:createAutomationService({pool,store}),execution:createExecutionService({pool,store,client:executorClient}),evaluation:createEvaluationService({pool,store})}));
-app.use('/api/experiment',createExperimentRouter({segmentSets:createSegmentSetService({pool,store})}));
+app.use('/api/experiment',createExperimentRouter({segmentSets:createSegmentSetService({pool,store}),...experiment,importLimit:300,requestLimit:10000}));
 // This route exists only in this test-only server guarded by TEST_DATABASE_URL. Never add it to production app.
 app.post('/__e2e/enable-executor',requireAdmin,(req,res)=>{executorEnabled=req.body?.enabled!==false;res.json({fixture_only:true});});
 app.use(errorHandler);
 const server = app.listen(3101,'127.0.0.1',() => console.log('Servidor E2E isolado http://127.0.0.1:3101 (somente fixtures técnicas).'));
 let processing = false;
 const timer = setInterval(async () => {if(processing)return;processing=true;try{await processor.processOne();}catch{console.error('Falha no processamento E2E.');}finally{processing=false;}},100);
-async function stop() { clearInterval(timer);server.closeAllConnections();server.close();await pool.end();await rm(root,{recursive:true,force:true});process.exit(); }
+const stopping=new AbortController();let queued=false;
+const queueTimer=setInterval(async()=>{if(queued)return;queued=true;try{await experiment.queue.processOne({signal:stopping.signal});}catch(error){console.error('Falha na fila E2E.',error.message);}finally{queued=false;}},200);
+async function stop() { clearInterval(timer);clearInterval(queueTimer);stopping.abort(new Error('Encerrado.'));server.closeAllConnections();server.close();await pool.end();await rm(root,{recursive:true,force:true});process.exit(); }
 process.on('SIGTERM',stop);process.on('SIGINT',stop);

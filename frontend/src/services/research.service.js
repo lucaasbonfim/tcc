@@ -1,4 +1,5 @@
 import api from './api';
+import {saveFile} from '../utils/download';
 
 export const research = {
   events(runId,after){return new EventSource(`${api.defaults.baseURL.replace(/\/$/,'')}/research/runs/${runId}/events/stream?after=${encodeURIComponent(after)}`,{withCredentials:true});},
@@ -11,10 +12,6 @@ export const research = {
     })).data.data;
   },
   async download(path, filename) {
-    const response = await api.get(`/research${path}`,{responseType:'blob'});
-    const url = URL.createObjectURL(response.data);
-    const link = document.createElement('a');
-    link.href=url; link.download=filename; document.body.appendChild(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(url),1000);
+    saveFile((await api.get(`/research${path}`,{responseType:'blob'})).data,filename);
   },
 };

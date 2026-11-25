@@ -22,9 +22,8 @@ export const returned=reason=>({motivo:reason,evidencias:evidence[reason].map(ti
 
 // Agentes simulados: cada um responde pela tarefa pedida, lendo os arquivos que de fato recebeu.
 // `script` pode substituir a resposta de uma tarefa; as demais seguem o caminho sem problemas.
-export async function withOrchestrator(context,{script={},execute,configuration='multi_agent',limits={}}={},action) {
-  const root=await mkdtemp(join(tmpdir(),'tcc-orchestrator-')),log=[];
-  const clientFor=async request=>{
+export function simulatedClient({script={},log=[]}={}) {
+  return async request=>{
     const task=request.prompt.match(/^Tarefa: (\w+)/)?.[1] ?? 'formato',files={};
     for(const entry of (await readdir(request.workspace,{recursive:true,withFileTypes:true})).filter(item=>item.isFile())) {
       const path=join(entry.parentPath ?? entry.path,entry.name);files[path.slice(request.workspace.length+1).split(sep).join('/')]=await readFile(path,'utf8');
@@ -44,6 +43,10 @@ export async function withOrchestrator(context,{script={},execute,configuration=
     const value=await (script[task] ?? defaults[task])({cases,files,count,requested,base:defaults[task]});
     return value?.failure!==undefined ? reading(value) : reading({output:value,tool_uses:Object.keys(files).map(path=>({tool:'Read',input:{file_path:path},failed:false,message:null}))});
   };
+}
+export async function withOrchestrator(context,{script={},execute,configuration='multi_agent',limits={}}={},action) {
+  const root=await mkdtemp(join(tmpdir(),'tcc-orchestrator-')),log=[];
+  const clientFor=simulatedClient({script,log});
   try {
     const {pool,store}=context,artifacts=createArtifacts({pool}),environment=async()=>({claudeCodeVersion:'2.1.330',embedding:{model:'sintetico',digest:'digest-1'}});
     const fixture=await createExecutionFixture(context),settings=createExecutionSettings({pool,environment});

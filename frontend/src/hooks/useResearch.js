@@ -15,10 +15,12 @@ export function useResearch(path, poll = false, service = research) {
   const data = result.path===path ? result.data : null;
   const loading = result.path!==path || result.revision!==revision;
   const error = loading ? '' : result.error;
+  // `poll` pode ser uma função que decide, pelos dados, se ainda há o que acompanhar.
+  const active = typeof poll==='function' ? Boolean(data && poll(data)) : poll && (['pending','running'].includes(data?.status) || data?.workflow_mode==='autonomous/v1' && data?.status==='awaiting_review');
   useEffect(() => {
-    if (!poll || !(['pending','running'].includes(data?.status) || data?.workflow_mode==='autonomous/v1' && data?.status==='awaiting_review')) return;
+    if (!active) return;
     const timer = setInterval(reload,4000);
     return () => clearInterval(timer);
-  },[poll,data?.status,data?.workflow_mode,reload]);
+  },[active,reload]);
   return {data,error,loading,reload};
 }
