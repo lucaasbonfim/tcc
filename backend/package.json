@@ -10,6 +10,7 @@
     "start": "node src/server.js",
     "migrate": "node src/research/migrate.js",
     "worker": "node src/research/worker.js",
+    "worker:experiment": "node src/experiment/worker.js",
     "smoke:gemini": "node scripts/smoke-gemini.js",
     "smoke:claude": "node scripts/smoke-claude.js",
     "smoke:automation": "node scripts/smoke-automation.js",
