@@ -2,7 +2,8 @@ import {CLAUDE_MODEL} from './arguments.js';
 
 const SYNTHETIC='<synthetic>';
 const tokens=(usage={})=>({input:usage.input_tokens ?? 0,output:usage.output_tokens ?? 0,
-  cache_read:usage.cache_read_input_tokens ?? 0,cache_creation:usage.cache_creation_input_tokens ?? 0});
+  cache_read:usage.cache_read_input_tokens ?? 0,cache_creation:usage.cache_creation_input_tokens ?? 0,
+  cache_creation_1h:usage.cache_creation?.ephemeral_1h_input_tokens ?? 0});
 
 const iso=seconds=>seconds ? new Date(seconds*1000).toISOString() : null;
 const windowsOf=info=>Object.fromEntries(Object.entries(info.unifiedWindows ?? {}).filter(([,value])=>value && typeof value==='object')

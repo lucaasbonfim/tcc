@@ -6,14 +6,14 @@ const model='claude-sonnet-5-5';
 const init={type:'system',subtype:'init',session_id:'s1',claude_code_version:'2.1.330',tools:['Read','StructuredOutput'],mcp_servers:[]};
 const assistant=(name=model,extra={})=>({type:'assistant',message:{model:name,content:[]},...extra});
 const result=(extra={})=>({type:'result',subtype:'success',is_error:false,session_id:'s1',num_turns:3,duration_ms:10,duration_api_ms:8,total_cost_usd:0.02,
-  usage:{input_tokens:4,output_tokens:154,cache_read_input_tokens:2142,cache_creation_input_tokens:214},
+  usage:{input_tokens:4,output_tokens:154,cache_read_input_tokens:2142,cache_creation_input_tokens:214,cache_creation:{ephemeral_1h_input_tokens:200,ephemeral_5m_input_tokens:14}},
   modelUsage:{[model]:{outputTokens:394}},permission_denials:[],structured_output:{a:1},...extra});
 const lines=(...events)=>events.map(event=>JSON.stringify(event)).join('\n');
 
 test('resposta válida separa o uso da chamada do acumulado da sessão',()=>{
   const read=readResult(lines(init,assistant(),result()));
   assert.equal(read.failure,null);assert.deepEqual(read.output,{a:1});
-  assert.deepEqual(read.usage,{input:4,output:154,cache_read:2142,cache_creation:214});
+  assert.deepEqual(read.usage,{input:4,output:154,cache_read:2142,cache_creation:214,cache_creation_1h:200});
   assert.equal(read.session_usage[model].outputTokens,394);
   assert.deepEqual(read.response_models,[model]);assert.deepEqual(read.auxiliary_models,[]);
   assert.equal(read.claude_code_version,'2.1.330');

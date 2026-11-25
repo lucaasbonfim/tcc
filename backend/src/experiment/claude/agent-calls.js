@@ -63,10 +63,10 @@ export function createAgentCalls({pool,store,client,workspaces}) {
     const output=read.output===null ? null : await store.put(read.output),trajectory=await store.put(Buffer.from(read.stdout,'utf8'),'application/x-ndjson');
     await pool.query(`UPDATE experiment.agent_calls SET status=$2,failure=$3,output=$4,trajectory=$5,format_corrections=$6,claude_code_version=$7,response_models=$8,auxiliary_models=$9,
       input_tokens=$10,output_tokens=$11,cache_read_tokens=$12,cache_creation_tokens=$13,session_usage=$14,auxiliary_usage=$15,compactions=$16,retry_wait_ms=$17,rate_limit=$18,
-      finished_at=now(),elapsed_ms=$19 WHERE id=$1`,
+      finished_at=now(),elapsed_ms=$19,cache_creation_1h_tokens=$20 WHERE id=$1`,
     [callId,failure ? 'failed' : 'completed',failure,output,trajectory,read.format_errors.length,read.claude_code_version,read.response_models,read.auxiliary_models,
       read.usage.input,read.usage.output,read.usage.cache_read,read.usage.cache_creation,read.session_usage,auxiliaryUsage(read.session_usage,previous),read.compactions,
-      read.retries.reduce((total,item)=>total+item.delay_ms,0),read.rate_limit,read.elapsed_ms]);
+      read.retries.reduce((total,item)=>total+item.delay_ms,0),read.rate_limit,read.elapsed_ms,read.usage.cache_creation_1h ?? null]);
     if(!read.failure)await pool.query('UPDATE experiment.agent_sessions SET established=true WHERE id=$1',[session.id]);
   }
 
