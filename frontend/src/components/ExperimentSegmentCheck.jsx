@@ -10,7 +10,7 @@ const QUESTIONS={fiel:'texto',limites:'limites',origem:'origem'};
 
 // Conferência por amostra: a planilha é respondida fora da aplicação.
 export default function ExperimentSegmentCheck({set,projectId,busy,act}) {
-  const base=`/projects/${projectId}/segment-sets/${set.id}/check`,{data,error,loading,reload}=useResearch(base,false,experiment);
+  const base=`/projects/${projectId}/segment-sets/${set.id}/check`,{data,error,loading,reload}=useResearch(base,null,experiment);
   const [sample,setSample]=useState(''),[file,setFile]=useState(null),editable=set.status==='draft';
   // `act` mostra o conjunto devolvido; a conferência não o altera.
   const run=work=>act(async()=>{await work();reload();return set;});

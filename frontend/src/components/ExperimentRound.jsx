@@ -31,7 +31,7 @@ function Decision({item,busy,onSave}) {
     </form></section>;
 }
 function Discussion({base,busy,act}) {
-  const {data,error,reload}=useResearch(`${base}/discussion`,false,experiment);
+  const {data,error,reload}=useResearch(`${base}/discussion`,null,experiment);
   if(error)return <ErrorMessage>{error}</ErrorMessage>;
   if(!data?.length)return null;
   return <Card><div className="section-heading"><div><h2>Discussão</h2><p>Itens em que alguém discordou ou não soube julgar. A origem continua escondida até o fim da rodada.</p></div><span>{data.filter(item=>!item.decision).length} sem decisão</span></div>

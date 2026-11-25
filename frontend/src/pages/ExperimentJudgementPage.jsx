@@ -16,8 +16,8 @@ const state=round=>round.finished ? 'Encerrada' : round.missing_judges.length ? 
 
 export default function ExperimentJudgementPage() {
   const {projectId}=useParams(),base=`/projects/${projectId}`,[params,setParams]=useSearchParams();
-  const project=useResearch(base),sets=useResearch(`${base}/segment-sets`,false,experiment),references=useResearch(`${base}/references`,false,experiment);
-  const executions=useResearch(`${base}/executions`,false,experiment),rounds=useResearch(`${base}/judgement-rounds`,false,experiment);
+  const project=useResearch(base),sets=useResearch(`${base}/segment-sets`,null,experiment),references=useResearch(`${base}/references`,null,experiment);
+  const executions=useResearch(`${base}/executions`,null,experiment),rounds=useResearch(`${base}/judgement-rounds`,null,experiment);
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[created,setCreated]=useState(0);
   async function act(work) {
     setBusy(true);setError('');

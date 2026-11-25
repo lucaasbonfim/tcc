@@ -13,7 +13,7 @@ import ResearchStatus from '../components/ResearchStatus';
 
 export default function ExperimentExecutionsPage() {
   const {projectId}=useParams(),base=`/projects/${projectId}`;
-  const project=useResearch(base),sets=useResearch(`${base}/segment-sets`,false,experiment),references=useResearch(`${base}/references`,false,experiment);
+  const project=useResearch(base),sets=useResearch(`${base}/segment-sets`,null,experiment),references=useResearch(`${base}/references`,null,experiment);
   const executions=useResearch(`${base}/executions`,list=>list.some(item=>isOpen(item.status)),experiment);
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[created,setCreated]=useState(0);
   async function act(work) {

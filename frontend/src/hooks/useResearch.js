@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { research } from '../services/research.service';
 
-export function useResearch(path, poll = false, service = research) {
+export function useResearch(path, poll = null, service = research) {
   const [result,setResult] = useState({path:null,revision:-1,data:null,error:''});
   const [revision,setRevision] = useState(0);
   const reload = useCallback(() => setRevision(value => value+1),[]);
@@ -15,8 +15,8 @@ export function useResearch(path, poll = false, service = research) {
   const data = result.path===path ? result.data : null;
   const loading = result.path!==path || result.revision!==revision;
   const error = loading ? '' : result.error;
-  // `poll` pode ser uma função que decide, pelos dados, se ainda há o que acompanhar.
-  const active = typeof poll==='function' ? Boolean(data && poll(data)) : poll && (['pending','running'].includes(data?.status) || data?.workflow_mode==='autonomous/v1' && data?.status==='awaiting_review');
+  // `poll` decide, pelos dados, se ainda há o que acompanhar.
+  const active = Boolean(poll && data && poll(data));
   useEffect(() => {
     if (!active) return;
     const timer = setInterval(reload,4000);

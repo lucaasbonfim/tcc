@@ -11,7 +11,7 @@ import ExperimentSegmentSet from '../components/ExperimentSegmentSet';
 
 export default function ExperimentInputsPage() {
   const {projectId}=useParams();
-  const project=useResearch(`/projects/${projectId}`),sets=useResearch(`/projects/${projectId}/segment-sets`,false,experiment);
+  const project=useResearch(`/projects/${projectId}`),sets=useResearch(`/projects/${projectId}/segment-sets`,null,experiment);
   const [documentId,setDocumentId]=useState(''),[file,setFile]=useState(null),[selected,setSelected]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
   async function act(work) {
     setBusy(true);setError('');
