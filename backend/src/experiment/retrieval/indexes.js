@@ -11,6 +11,11 @@ const MAX_FILE=500000;
 // Identificadores de código são separados em palavras para a busca textual: buscarCursoPorId -> buscar Curso Por Id.
 export const splitIdentifiers=text=>`${text} ${text.replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_.$#/]+/g,' ')}`;
 
+// O código não tem acentos e os requisitos têm. A mesma preparação vale para o índice e a consulta,
+// e o dicionário do português descarta palavras comuns e reduz as demais ao radical.
+export const SEARCH_LANGUAGE='portuguese';
+export const searchableText=(text,kind)=>(kind==='code' ? splitIdentifiers(text) : text).normalize('NFD').replace(/\p{M}+/gu,'');
+
 // Só o código principal do projeto. Os testes que ele já traz ficam fora da base dos agentes.
 export async function projectUnits(directory) {
   const root=join(directory,'src/main/java'),units=[];
@@ -27,7 +32,7 @@ export function createRetrievalIndexes({pool,embeddings,withSource=withProjectSo
   async function existing(column,id,digest) {
     return (await pool.query(`SELECT * FROM experiment.retrieval_indexes WHERE ${column}=$1 AND embedding_digest=$2`,[id,digest])).rows[0];
   }
-  async function build({kind,column,id,units,identity,language}) {
+  async function build({kind,column,id,units,identity}) {
     const started=Date.now();
     const vectors=await embeddings.embed(units.map(unit=>kind==='code' ? `${unit.path}\n${unit.symbol}\n${unit.content}` : unit.content));
     return transaction(pool,async db=>{
@@ -36,7 +41,7 @@ export function createRetrievalIndexes({pool,embeddings,withSource=withProjectSo
         sha256(units.map(({key,content})=>({key,content}))),units.length,Date.now()-started])).rows[0];
       for(const [position,unit] of units.entries())
         await db.query(`INSERT INTO experiment.retrieval_units(index_id,key,path,symbol,kind,content,search,embedding) VALUES($1,$2,$3,$4,$5,$6,to_tsvector($7::regconfig,$8),$9::vector)`,
-          [index.id,unit.key,unit.path ?? null,unit.symbol,unit.kind,unit.content,language,kind==='code' ? splitIdentifiers(`${unit.symbol} ${unit.content}`) : `${unit.symbol} ${unit.content}`,vectorLiteral(vectors[position])]);
+          [index.id,unit.key,unit.path ?? null,unit.symbol,unit.kind,unit.content,SEARCH_LANGUAGE,searchableText(`${unit.symbol} ${unit.content}`,kind),vectorLiteral(vectors[position])]);
       return index;
     });
   }
@@ -48,7 +53,7 @@ export function createRetrievalIndexes({pool,embeddings,withSource=withProjectSo
       if(found)return found;
       const segments=(await pool.query('SELECT internal_id,original_id,literal_text FROM experiment.segments WHERE set_id=$1 ORDER BY internal_id',[setId])).rows;
       const units=segments.map(row=>({key:row.internal_id,symbol:[row.internal_id,row.original_id].filter(Boolean).join(' '),kind:'segment',content:row.literal_text}));
-      return build({kind:'requirements',column:'segment_set_id',id:setId,units,identity,language:'portuguese'});
+      return build({kind:'requirements',column:'segment_set_id',id:setId,units,identity});
     },
     async code(versionId) {
       const version=(await pool.query('SELECT repository_url,commit_sha FROM research.code_versions WHERE id=$1',[versionId])).rows[0];
@@ -56,7 +61,7 @@ export function createRetrievalIndexes({pool,embeddings,withSource=withProjectSo
       const identity=await embeddings.identity(),found=await existing('code_version_id',versionId,identity.digest);
       if(found)return found;
       const units=await withSource({repositoryUrl:version.repository_url,commitSha:version.commit_sha},projectUnits);
-      return build({kind:'code',column:'code_version_id',id:versionId,units,identity,language:'simple'});
+      return build({kind:'code',column:'code_version_id',id:versionId,units,identity});
     },
   };
 }

@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {assert} from '../../research/shared/errors.js';
 import {vectorLiteral} from './embeddings.js';
-import {splitIdentifiers} from './indexes.js';
+import {SEARCH_LANGUAGE,searchableText} from './indexes.js';
 
 // Constante usual da fusão por posição: reduz o peso das diferenças entre as primeiras colocações.
 export const RANK_CONSTANT=60;
@@ -20,10 +20,9 @@ export function fuse(vectorKeys,textKeys,limit,constant=RANK_CONSTANT) {
 
 export function createSearch({pool,embeddings}) {
   async function textKeys(index,query) {
-    const language=index.kind==='code' ? 'simple' : 'portuguese';
     // Qualquer termo da consulta serve; a ordem considera quantos e quão próximos aparecem.
     const terms=(await pool.query('SELECT array_to_string(tsvector_to_array(to_tsvector($1::regconfig,$2)),$3) AS terms',
-      [language,index.kind==='code' ? splitIdentifiers(query) : query,' '])).rows[0].terms.split(' ').filter(Boolean);
+      [SEARCH_LANGUAGE,searchableText(query,index.kind),' '])).rows[0].terms.split(' ').filter(Boolean);
     if(terms.length===0)return [];
     const expression=terms.map(term=>`'${term.replaceAll("'","''")}'`).join(' | ');
     return (await pool.query(`SELECT key FROM experiment.retrieval_units,to_tsquery('simple',$2) AS q WHERE index_id=$1 AND search @@ q

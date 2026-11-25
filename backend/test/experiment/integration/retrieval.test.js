@@ -52,6 +52,8 @@ test('identificador no código é localizado pela busca textual',options,()=>wit
   const code=await indexes.code(execution.code_version_id);
   const found=await search({executionId:execution.id,indexId:code.id,task:'teste',query:"calcular multa d'água | & ! ( :*",limit:1});
   assert.equal(found.units[0].symbol,'MultaService');
+  const accented=await search({executionId:execution.id,indexId:code.id,task:'teste',query:'O cálculo das múltas de um aluno',limit:1});
+  assert.equal(accented.units[0].symbol,'MultaService');
 }));
 
 test('rascunho não é indexado e consulta inválida é recusada',options,()=>withExperiment(async context=>{
