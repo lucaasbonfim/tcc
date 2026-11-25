@@ -1,8 +1,14 @@
 import {randomUUID} from 'node:crypto';
+import {sha256} from '../../../../shared/execution-protocol.js';
 import {assert,text,transaction} from '../../research/shared/errors.js';
 import {parseSegmentsFile} from './segments-file.js';
 import {parseRulesFile} from './rules-file.js';
 import {checkLiteralText,uncoveredLines} from './literal-text.js';
+
+// O hash cobre o que os agentes e os avaliadores usam, na ordem do documento.
+const contentHash=(set,documentSha256)=>sha256({document_sha256:documentSha256,
+  segments:set.segments.map(({internal_id,original_id,kind,pages,literal_text,transcribed})=>({internal_id,original_id,kind,pages,literal_text,transcribed})),
+  rules:set.rules.map(({code,statement,segments})=>({code,statement,segments}))});
 
 export function createSegmentSetService({pool,store}) {
   async function setRow(projectId,setId,db=pool,lock=false) {
@@ -76,6 +82,17 @@ export function createSegmentSetService({pool,store}) {
           await db.query('INSERT INTO experiment.rules(id,set_id,position,code,statement) VALUES($1,$2,$3,$4,$5)',[ruleId,setId,index+1,rule.code,rule.statement]);
           for(const id of rule.segments)await db.query('INSERT INTO experiment.rule_segments(set_id,rule_id,segment_id) VALUES($1,$2,$3)',[setId,ruleId,segments.get(id)]);
         }
+        return detail(projectId,setId,db);
+      });
+    },
+    async freeze(projectId,setId) {
+      return transaction(pool,async db=>{
+        await draft(projectId,setId,db);
+        const set=await detail(projectId,setId,db);
+        assert(set.rules.length>0,'Importe as regras antes de congelar.',409);
+        assert(set.pending_confirmations===0,'Há segmentos aguardando confirmação do texto.',409);
+        const document=(await db.query('SELECT sha256 FROM research.documents WHERE id=$1',[set.document_id])).rows[0];
+        await db.query("UPDATE experiment.segment_sets SET status='frozen',frozen_at=now(),content_sha256=$2 WHERE id=$1",[setId,contentHash(set,document.sha256)]);
         return detail(projectId,setId,db);
       });
     },
