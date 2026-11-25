@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {sha256} from '../../../../shared/execution-protocol.js';
 import {assert,text,transaction} from '../../research/shared/errors.js';
+import {rejected} from '../judgement/segment-checks.js';
 import {parseSegmentsFile} from './segments-file.js';
 import {parseRulesFile} from './rules-file.js';
 import {checkLiteralText,uncoveredLines} from './literal-text.js';
@@ -91,6 +92,12 @@ export function createSegmentSetService({pool,store}) {
         const set=await detail(projectId,setId,db);
         assert(set.rules.length>0,'Importe as regras antes de congelar.',409);
         assert(set.pending_confirmations===0,'Há segmentos aguardando confirmação do texto.',409);
+        const check=(await db.query('SELECT answers FROM experiment.segment_checks WHERE set_id=$1',[setId])).rows[0];
+        if(check) {
+          assert(check.answers,'A conferência da amostra ainda não foi importada.',409);
+          const wrong=rejected(check.answers).map(item=>item.segment);
+          assert(wrong.length===0,`A conferência apontou erro em ${wrong.join(', ')}. Corrija o arquivo e importe uma nova versão.`,409);
+        }
         const document=(await db.query('SELECT sha256 FROM research.documents WHERE id=$1',[set.document_id])).rows[0];
         await db.query("UPDATE experiment.segment_sets SET status='frozen',frozen_at=now(),content_sha256=$2 WHERE id=$1",[setId,contentHash(set,document.sha256)]);
         return detail(projectId,setId,db);

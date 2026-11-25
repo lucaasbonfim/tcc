@@ -1,16 +1,12 @@
-import {createHash,randomInt,randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {assert,text,transaction} from '../../research/shared/errors.js';
 import {agreement} from '../metrics/agreement.js';
 import {table} from '../metrics/report.js';
 import {JUDGEMENT_KINDS,OUTSIDE} from './kinds.js';
+import {shuffle} from './shuffle.js';
 import {buildWorkbook,readAnswers} from './workbook.js';
 
 const JUDGE=/^[A-Z][A-Z0-9]{0,9}$/;
-export function shuffle(list,random=randomInt) {
-  const copy=[...list];
-  for(let i=copy.length-1;i>0;i--){const j=random(i+1);[copy[i],copy[j]]=[copy[j],copy[i]];}
-  return copy;
-}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 
 export function createJudgementService({pool,store,references}) {

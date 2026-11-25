@@ -11,7 +11,7 @@ function jsonFile(request) {
   catch{return fail(422,'Arquivo não é um JSON válido em UTF-8.');}
 }
 
-export function createExperimentRouter({segmentSets,executions,references,judgement,authorize=requireAdmin,origin=trustedOrigin,requestLimit=300,importLimit=60}) {
+export function createExperimentRouter({segmentSets,executions,references,judgement,segmentChecks,authorize=requireAdmin,origin=trustedOrigin,requestLimit=300,importLimit=60}) {
   const router=Router(),handler=action=>async(request,response)=>response.json({data:await action(request)});
   const limit=(value,message)=>rateLimit({windowMs:15*60*1000,limit:value,message:{error:message}});
   router.use(authorize,origin,limit(requestLimit,'Limite de requisições atingido. Tente mais tarde.'));
@@ -51,6 +51,13 @@ export function createExperimentRouter({segmentSets,executions,references,judgem
   const workbook=request=>{assert(Buffer.isBuffer(request.body) && request.body.length>0,'Envie a planilha.');return request.body;};
   const sendWorkbook=(response,name,buffer)=>response.attachment(`${name}.xlsx`).type(XLSX).send(buffer);
   const object=body=>{assert(body && typeof body==='object' && !Array.isArray(body),'Envie um objeto JSON.');return body;};
+  const check='/projects/:projectId/segment-sets/:setId/check';
+  router.get(check,handler(({params})=>segmentChecks.status(params.projectId,params.setId)));
+  router.post(check,imports,async({params,body},response)=>response.status(201).json({data:await segmentChecks.create(params.projectId,params.setId,object(body))}));
+  router.get(`${check}/workbook.xlsx`,async({params},response)=>sendWorkbook(response,'conferencia-segmentos',await segmentChecks.workbook(params.projectId,params.setId)));
+  router.post(`${check}/answers`,imports,file,async(request,response)=>
+    response.status(201).json({data:await segmentChecks.importAnswers(request.params.projectId,request.params.setId,workbook(request))}));
+
   router.get('/projects/:projectId/references',handler(({params})=>references.status(params.projectId)));
   router.get('/projects/:projectId/references/:kind/segment-sets/:setId/template.xlsx',async({params},response)=>
     sendWorkbook(response,`gabarito-${params.kind}`,await references.template(params.projectId,params.kind,params.setId)));

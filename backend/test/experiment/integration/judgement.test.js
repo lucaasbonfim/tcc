@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import ExcelJS from 'exceljs';
 import {databaseUrl,withExperiment} from '../../../test-support/experiment-database.js';
 import {caseOutput,evaluation,withOrchestrator} from '../../../test-support/experiment-agents.js';
-import {createJudgementService,shuffle} from '../../../src/experiment/judgement/rounds.js';
+import {createJudgementService} from '../../../src/experiment/judgement/rounds.js';
+import {shuffle} from '../../../src/experiment/judgement/shuffle.js';
 
 const options={skip:!databaseUrl};
 const finding=(descricao)=>({tipo:'omissao',segmentos:['PROJ-S001'],descricao,justificativa:'j'});
