@@ -36,12 +36,16 @@ test('avaliador não recebe técnica, justificativas nem comentários, e recebe 
   for(const part of ['registros/PROJ_R01_C01_Test.json','testes/PROJ_R01_C01_Test.java','requisitos.md','casos.json'])assert.ok(paths(made[0]).includes(part),part);
 });
 
-test('arquivo não lido impede a aceitação da saída',async()=>{
+test('arquivo essencial não lido impede a aceitação da saída; os demais são opcionais',async()=>{
   const {tasks,made}=recorder();
   await tasks.analyze('s',{segments});
   const output={apontamentos:[],duvidas:[]};
   assert.deepEqual(made[0].validate(output,{tool_uses:[]}),['arquivo da tarefa não lido: segmentos.md']);
-  assert.deepEqual(made[0].validate(output,{tool_uses:[{tool:'Read',failed:false,input:{file_path:'C:\\w\\segmentos.md'}}]}),[]);
+  assert.deepEqual(made[0].validate(output,{tool_uses:[{tool:'Read',failed:false,input:{file_path:'C:/w/segmentos.md'}}]}),[]);
+  await tasks.review('s',{cases,tests,segments,code});
+  const use=file_path=>({tool:'Read',failed:false,input:{file_path}}),review={revisoes:[{codigo_caso:cases[0].code,decisao:'liberado',problemas:[]}]};
+  assert.deepEqual(made[1].validate(review,{tool_uses:[use('casos.json'),use('testes/PROJ_R01_C01_Test.java')]}),[]);
+  assert.deepEqual(made[1].validate(review,{tool_uses:[use('casos.json'),use('requisitos.md')]}),['arquivo da tarefa não lido: testes/PROJ_R01_C01_Test.java']);
 });
 
 test('a mensagem lista a tarefa e os arquivos e usa o esquema correspondente',async()=>{
