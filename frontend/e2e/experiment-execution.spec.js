@@ -1,0 +1,33 @@
+import {test,expect} from '@playwright/test';
+import {createExecutions,frozenProject} from './experiment-fixture.js';
+
+test('pesquisador consulta artefatos, versões, tempo e consumo de uma execução',async({page},testInfo)=>{
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  const project=await frozenProject(page,'Detalhe E2E');
+  await createExecutions(page,project);
+  await page.getByRole('link',{name:'Multiagente'}).click();
+  await expect(page.getByRole('heading',{name:'Multiagente, repetição 1'})).toBeVisible();
+  await expect(page.getByText('claude-sonnet-5-5 · Médio')).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath('resumo.png'),fullPage:true});
+  const tabs=page.getByRole('navigation',{name:'Partes da execução'});
+  await tabs.getByRole('button',{name:'Apontamentos'}).click();
+  await expect(page.getByRole('heading',{name:'Omissão'})).toBeVisible();
+  await tabs.getByRole('button',{name:'Casos e testes'}).click();
+  await expect(page.getByText('Parecer: Divergência')).toBeVisible();
+  await page.getByText('Código do teste').click();
+  await expect(page.getByText(/class PROJ_R01_C01_Test/)).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath('caso.png'),fullPage:true});
+  await page.getByRole('navigation',{name:'Casos'}).getByRole('link',{name:/Outro/}).click();
+  await expect(page.getByText('Parecer: Conforme')).toBeVisible();
+  await tabs.getByRole('button',{name:'Tempo e consumo'}).click();
+  await expect(page.getByRole('cell',{name:'Agente 4 (avaliação)'}).first()).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath('consumo.png'),fullPage:true});
+  const download=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Exportar registros'}).click();
+  expect((await download).suggestedFilename()).toMatch(/^execucao-.*\.json$/);
+  await expect(page.getByRole('button',{name:'Cancelar execução'})).toHaveCount(0);
+  await page.setViewportSize({width:390,height:800});
+  await tabs.getByRole('button',{name:'Casos e testes'}).click();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});

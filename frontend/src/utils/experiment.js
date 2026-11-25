@@ -20,7 +20,7 @@ export const isOpen=status=>['pending','running','paused'].includes(status);
 export const number=value=>value===null || value===undefined ? '—' : new Intl.NumberFormat('pt-BR').format(value);
 export const decimal=(value,digits=3)=>value===null || value===undefined ? '—' : new Intl.NumberFormat('pt-BR',{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(value);
 export const percent=value=>value===null || value===undefined ? '—' : `${decimal(value*100,1)}%`;
-export const money=value=>value===null || value===undefined ? '—' : `US$ ${decimal(value,4)}`;
+export const money=value=>value===null || value===undefined ? '—' : `US$\u00a0${decimal(value,4)}`;
 export function duration(value) {
   if(value===null || value===undefined)return '—';
   const seconds=Math.round(value/1000),hours=Math.floor(seconds/3600),minutes=Math.floor(seconds%3600/60);
