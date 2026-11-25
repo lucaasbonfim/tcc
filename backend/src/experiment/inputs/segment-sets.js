@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {assert,text,transaction} from '../../research/shared/errors.js';
 import {parseSegmentsFile} from './segments-file.js';
+import {parseRulesFile} from './rules-file.js';
 import {checkLiteralText,uncoveredLines} from './literal-text.js';
 
 export function createSegmentSetService({pool,store}) {
@@ -12,7 +13,15 @@ export function createSegmentSetService({pool,store}) {
   async function detail(projectId,setId,db=pool) {
     const set=await setRow(projectId,setId,db);
     const segments=(await db.query('SELECT * FROM experiment.segments WHERE set_id=$1 ORDER BY position',[setId])).rows;
-    return {...set,segments,pending_confirmations:segments.filter(item=>item.text_check==='not_found' && !item.confirmation).length};
+    const rules=(await db.query(`SELECT r.code,r.statement,array_agg(g.internal_id ORDER BY g.position) AS segments FROM experiment.rules r
+      JOIN experiment.rule_segments l ON l.rule_id=r.id JOIN experiment.segments g ON g.id=l.segment_id
+      WHERE r.set_id=$1 GROUP BY r.id ORDER BY r.position`,[setId])).rows;
+    return {...set,segments,rules,pending_confirmations:segments.filter(item=>item.text_check==='not_found' && !item.confirmation).length};
+  }
+  async function draft(projectId,setId,db) {
+    const set=await setRow(projectId,setId,db,true);
+    assert(set.status==='draft','Conjunto congelado não pode ser alterado.',409);
+    return set;
   }
   return {
     detail,
@@ -47,12 +56,26 @@ export function createSegmentSetService({pool,store}) {
     async confirm(projectId,setId,internalId,input) {
       const justification=text(input.justification,'Justificativa',2000,true);
       return transaction(pool,async db=>{
-        const set=await setRow(projectId,setId,db,true);
-        assert(set.status==='draft','Conjunto congelado não pode ser alterado.',409);
+        await draft(projectId,setId,db);
         const segment=(await db.query('SELECT * FROM experiment.segments WHERE set_id=$1 AND internal_id=$2',[setId,internalId])).rows[0];
         assert(segment,'Segmento não encontrado.',404);
         assert(segment.text_check==='not_found','Este segmento não exige confirmação.',409);
         await db.query('UPDATE experiment.segments SET confirmation=$2,confirmed_at=now() WHERE id=$1',[segment.id,justification]);
+        return detail(projectId,setId,db);
+      });
+    },
+    async importRules(projectId,setId,file) {
+      return transaction(pool,async db=>{
+        await draft(projectId,setId,db);
+        const segments=new Map((await db.query('SELECT id,internal_id FROM experiment.segments WHERE set_id=$1',[setId])).rows.map(row=>[row.internal_id,row.id]));
+        const rules=parseRulesFile(file,[...segments.keys()]);
+        await db.query('DELETE FROM experiment.rule_segments WHERE set_id=$1',[setId]);
+        await db.query('DELETE FROM experiment.rules WHERE set_id=$1',[setId]);
+        for(const [index,rule] of rules.entries()) {
+          const ruleId=randomUUID();
+          await db.query('INSERT INTO experiment.rules(id,set_id,position,code,statement) VALUES($1,$2,$3,$4,$5)',[ruleId,setId,index+1,rule.code,rule.statement]);
+          for(const id of rule.segments)await db.query('INSERT INTO experiment.rule_segments(set_id,rule_id,segment_id) VALUES($1,$2,$3)',[setId,ruleId,segments.get(id)]);
+        }
         return detail(projectId,setId,db);
       });
     },
