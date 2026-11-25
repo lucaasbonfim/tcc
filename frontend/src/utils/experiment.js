@@ -9,7 +9,8 @@ export const CASE_LABELS={elaborated:'Elaborado',not_automatable:'Não automatiz
 export const VERDICT_LABELS={conforme:'Conforme',divergencia:'Divergência',erro_do_teste:'Erro do teste',erro_de_ambiente:'Erro de ambiente',requisito_ambiguo:'Requisito ambíguo',inconclusivo:'Inconclusivo'};
 export const RETURN_LABELS={D1:'D1 (não compila)',D2:'D2 (exceção na preparação)',D3:'D3 (resultado esperado do caso)',D4:'D4 (verificação do teste)',D5:'D5 (caso e teste não correspondem)'};
 export const ANSWER_LABELS={manter_caso:'Manter o caso',corrigir_caso:'Corrigir o caso',nao_resolvido:'Não resolvido'};
-export const RUN_LABELS={executed:'Executado',compilation_error:'Erro de compilação',infrastructure_error:'Falha de infraestrutura',timeout:'Tempo limite excedido'};
+export const RUN_LABELS={executed:'Executado',no_tests:'Nenhum teste encontrado',compilation_error:'Erro de compilação',timeout:'Tempo limite excedido',resource_limit:'Limite de recursos atingido',invalid_report:'Registro inválido',
+  cancelled:'Cancelado',infrastructure_error:'Falha de infraestrutura'};
 export const STAGE_NAMES={analise:'Análise',casos:'Casos',recuperacao:'Recuperação',testes_unitarios:'Testes unitários',revisao:'Revisão',execucao_dos_testes:'Execução dos testes',avaliacao:'Avaliação',correcao_posterior:'Correção posterior',preparacao:'Preparação do ambiente'};
 export const ROUND_LABELS={findings:'Problemas apontados (QP1)',cases:'Adequação dos casos (QP2)',divergences:'Divergências apontadas (QP4)'};
 export const REFERENCE_LABELS={requirements:'Problemas nos requisitos (QP1)',divergences:'Divergências (QP4)'};
