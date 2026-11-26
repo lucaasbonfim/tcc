@@ -42,12 +42,14 @@ export default function ExperimentExecutionsPage() {
         onCreate={input=>act(async()=>{await experiment.post(`${base}/executions`,input);setCreated(value=>value+1);})}/> : <Loading>Carregando entradas…</Loading>}
     </Card>
     <Card><div className="section-heading"><div><h2>Exportar tabelas</h2><p>Reúnem as execuções concluídas marcadas abaixo. A planilha em Excel traz todas as tabelas, uma por aba; os arquivos CSV servem para análise.</p></div></div>
-      {completed ? <>
+      {completed ? <div className="research-form">
         <fieldset disabled={busy}><legend>Execuções incluídas</legend>{finished.map(item=><label className="checkbox-label" key={item.id}><input type="checkbox" checked={ids.includes(item.id)}
           onChange={event=>setSelected(event.target.checked ? [...ids,item.id] : ids.filter(id=>id!==item.id))}/><span>{CONFIGURATION_LABELS[item.configuration]} · repetição {item.repetition} · {date(item.created_at)}{item.replaced_by ? ' · refeita' : ''}</span></label>)}</fieldset>
-        <div className="inline-actions"><Button disabled={busy || !ids.length} onClick={()=>act(()=>experiment.download(`${base}/tables.xlsx${query}`,'tabelas.xlsx'))}>Exportar tudo em Excel</Button></div>
+        <div className="inline-actions"><Button disabled={busy || !ids.length} onClick={()=>act(()=>experiment.download(`${base}/tables.xlsx${query}`,'tabelas.xlsx'))}>Exportar tudo em Excel</Button>
+          <small>{ids.length} de {finished.length} execuções marcadas</small></div>
+        <p className="muted">Tabelas separadas, em CSV:</p>
         <div className="inline-actions">{TABLES.map(([name,label])=><Button key={name} variant="secondary" disabled={busy || !ids.length} onClick={()=>act(()=>experiment.download(`${base}/tables/${name}.csv${query}`,`${name}.csv`))}>{label}</Button>)}</div>
-      </> : <p className="muted">Disponível depois da primeira execução concluída.</p>}
+      </div> : <p className="muted">Disponível depois da primeira execução concluída.</p>}
     </Card>
   </div>;
 }
