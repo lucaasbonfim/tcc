@@ -14,7 +14,6 @@ import {createPauseControl} from './execution/pauses.js';
 import {createExecutionService} from './execution/executions.js';
 import {createQueue} from './execution/queue.js';
 import {createExecutionSettings} from './execution/settings.js';
-import {createReferenceService} from './judgement/references.js';
 import {createJudgementService} from './judgement/rounds.js';
 import {createSegmentCheckService} from './judgement/segment-checks.js';
 import {createReport} from './metrics/report.js';
@@ -41,6 +40,6 @@ export function createExperimentServices({pool,store,embeddings=createEmbeddings
   const settings=createExecutionSettings({pool,environment});
   const run=createOrchestrator({pool,artifacts,calls,tasks:createAgentTasks({calls}),pauses,settings,executor,
     indexes:createRetrievalIndexes({pool,embeddings,withSource}),search:createSearch({pool,embeddings})});
-  const queue=createQueue({pool,run,pauses}),report=createReport({pool}),references=createReferenceService({pool});
-  return {settings,artifacts,pauses,run,queue,report,executions:createExecutionService({pool,settings,queue,report}),references,segmentChecks:createSegmentCheckService({pool,store}),judgement:createJudgementService({pool,store,references})};
+  const queue=createQueue({pool,run,pauses}),report=createReport({pool});
+  return {settings,artifacts,pauses,run,queue,report,executions:createExecutionService({pool,settings,queue,report}),segmentChecks:createSegmentCheckService({pool,store}),judgement:createJudgementService({pool,store})};
 }

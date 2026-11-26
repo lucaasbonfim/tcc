@@ -13,7 +13,6 @@ export const RUN_LABELS={executed:'Executado',no_tests:'Nenhum teste encontrado'
   cancelled:'Cancelado',infrastructure_error:'Falha de infraestrutura'};
 export const STAGE_NAMES={analise:'Análise',casos:'Casos',recuperacao:'Recuperação',testes_unitarios:'Testes unitários',revisao:'Revisão',execucao_dos_testes:'Execução dos testes',avaliacao:'Avaliação',correcao_posterior:'Correção posterior',preparacao:'Preparação do ambiente'};
 export const ROUND_LABELS={findings:'Problemas apontados (QP1)',cases:'Adequação dos casos (QP2)',divergences:'Divergências apontadas (QP4)'};
-export const REFERENCE_LABELS={requirements:'Problemas nos requisitos (QP1)',divergences:'Divergências (QP4)'};
 export const TABLES=[['matriz','Matriz de rastreabilidade'],['qp1_apontamentos','QP1: apontamentos'],['qp2_casos','QP2: casos'],['qp3_testes','QP3: testes'],['qp4_classificacoes','QP4: classificações'],
   ['qp5_tempo','QP5: tempo'],['qp5_consumo','QP5: consumo'],['devolucoes','Devoluções']];
 

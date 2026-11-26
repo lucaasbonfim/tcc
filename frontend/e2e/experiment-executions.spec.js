@@ -5,7 +5,7 @@ test('pesquisador configura as duas configurações, acompanha a fila e exporta 
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   const project=await frozenProject(page,'Execuções E2E');
   await page.goto(project);await page.getByRole('link',{name:'Execuções',exact:true}).click();
-  await expect(page.getByText(/Gabarito ainda não fechado/)).toBeVisible();
+  await expect(page.getByText(/[Gg]abarito/)).toHaveCount(0);
   await expect(page.getByText('Disponível depois da primeira execução concluída.')).toBeVisible();
   await createExecutions(page,project);
   for(const name of ['Centralizada','Multiagente'])await expect(page.getByRole('link',{name})).toBeVisible();

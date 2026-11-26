@@ -17,7 +17,7 @@ async function answered(buffer,decide) {
   return {name:'respondida.xlsx',mimeType:XLSX,buffer:Buffer.from(await workbook.xlsx.writeBuffer())};
 }
 
-test('conferência, gabarito fechado, julgamento às cegas e decisão das discordâncias',async({page},testInfo)=>{
+test('conferência, julgamento às cegas por três especialistas e decisão dos itens sem maioria',async({page},testInfo)=>{
   test.setTimeout(120000);
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   const project=await draftProject(page,'Avaliação E2E');
@@ -32,29 +32,20 @@ test('conferência, gabarito fechado, julgamento às cegas e decisão das discor
   await page.getByRole('button',{name:'Congelar versão 1'}).click();
   await expect(page.getByText(/Hash do conteúdo/)).toBeVisible();
 
-  await page.goto(project);await page.getByRole('link',{name:'Avaliação humana'}).click();
-  const reference=await answered(await downloaded(page,'Baixar modelo'),index=>index===0 ? {'Usar esta linha?':'Sim','Tipo de problema':'omissao','Segmentos':'PROJ-S001','Trechos':'t','Justificativa':'j'} : {});
-  await page.getByLabel('Planilha final: Problemas nos requisitos (QP1)').setInputFiles(reference);
-  await page.getByRole('button',{name:'Fechar gabarito'}).first().click();
-  await expect(page.getByText('Será importado depois de encerradas todas as execuções.')).toBeVisible();
-  await expect(page.getByText('Disponível depois da primeira execução concluída.')).toBeVisible();
-
   await createExecutions(page,project);
-  await page.goto(`${project}/judgement`);
-  await expect(page.getByText('este gabarito não pode mais ser fechado')).toBeVisible();
-  await page.getByLabel('A mesma planilha que foi fechada: Problemas nos requisitos (QP1)').setInputFiles(reference);
-  await page.getByRole('button',{name:'Importar gabarito'}).click();
-  await expect(page.getByText('1 itens importados')).toBeVisible();
+  await page.goto(project);await page.getByRole('link',{name:'Avaliação humana'}).click();
+  await expect(page.getByText(/gabarito/i)).toHaveCount(0);
 
   await page.getByLabel('O que será julgado').selectOption('findings');
   await page.getByLabel('Nome da rodada').fill('Apontamentos');
   await page.getByRole('button',{name:'Criar rodada'}).click();
   await expect(page.getByRole('heading',{name:'Avaliador A1'})).toBeVisible();
-  const correct={'Julgamento':'Correto','Item do gabarito':'P01'},wrong={'Julgamento':'Incorreto','Justificativa':'Não procede.'};
-  await page.getByLabel('Planilha respondida por A1').setInputFiles(await answered(await downloaded(page,'Baixar planilha de A1'),()=>({'Julgamento':'Incorreto'})));
+  const Q='O problema se confirma?',confirmed={[Q]:'Confirmado'},no={[Q]:'Não confirmado','Justificativa':'Não procede.'};
+  await page.getByLabel('Planilha respondida por A1').setInputFiles(await answered(await downloaded(page,'Baixar planilha de A1'),()=>({[Q]:'Não confirmado'})));
   await page.getByRole('button',{name:'Importar respostas de A1'}).click();
   await expect(page.getByRole('alert')).toContainText('falta a justificativa');
-  for(const [judge,decide] of [['A1',()=>correct],['A2',index=>index===0 ? correct : wrong]]) {
+  // Primeiro item: unanimidade. Segundo: duas respostas válidas diferentes, sem maioria.
+  for(const [judge,decide] of [['A1',()=>confirmed],['A2',index=>index===0 ? confirmed : no],['A3',index=>index===0 ? confirmed : {[Q]:'Não sei julgar'}]]) {
     await page.getByLabel(`Planilha respondida por ${judge}`).setInputFiles(await answered(await downloaded(page,`Baixar planilha de ${judge}`),decide));
     await page.getByRole('button',{name:`Importar respostas de ${judge}`}).click();
     await expect(page.getByLabel(`Planilha respondida por ${judge}`)).toHaveCount(0);
@@ -62,8 +53,7 @@ test('conferência, gabarito fechado, julgamento às cegas e decisão das discor
   await expect(page.getByRole('row',{name:/Julgamento 2 1 0 50,0%/})).toBeVisible();
   await expect(page.getByText('Faltam 1 decisões para encerrar a rodada.')).toBeVisible();
   await page.screenshot({path:testInfo.outputPath('julgamento.png'),fullPage:true});
-  await page.getByLabel('Julgamento (decisão)').selectOption('Correto');
-  await page.getByLabel('Item do gabarito (decisão)').selectOption('P01');
+  await page.getByLabel('O problema se confirma? (decisão)').selectOption('Confirmado');
   await page.getByLabel('Justificativa da decisão').fill('Decidido em conjunto.');
   await page.getByRole('button',{name:'Registrar decisão de I002'}).click();
   const results=(await downloaded(page,'Exportar resultado')).toString('utf8');

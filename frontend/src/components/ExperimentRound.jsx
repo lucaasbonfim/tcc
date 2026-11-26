@@ -6,7 +6,7 @@ import Button from './Button';
 import Card from './Card';
 import ErrorMessage from './ErrorMessage';
 
-const QUESTION_LABELS={julgamento:'Julgamento',item_gabarito:'Item do gabarito',adequado:'Adequado ao requisito'};
+const QUESTION_LABELS={julgamento:'Julgamento',causa:'Causa da divergência',adequado:'Adequado ao requisito'};
 
 function Judge({judge,pending,base,busy,act}) {
   const [file,setFile]=useState(null);
@@ -34,14 +34,14 @@ function Discussion({base,busy,act}) {
   const {data,error,reload}=useResearch(`${base}/discussion`,null,experiment);
   if(error)return <ErrorMessage>{error}</ErrorMessage>;
   if(!data?.length)return null;
-  return <Card><div className="section-heading"><div><h2>Discussão</h2><p>Itens em que alguém discordou ou não soube julgar. A origem continua escondida até o fim da rodada.</p></div><span>{data.filter(item=>!item.decision).length} sem decisão</span></div>
+  return <Card><div className="section-heading"><div><h2>Discussão</h2><p>Itens sem maioria entre as respostas válidas. A origem continua escondida até o fim da rodada.</p></div><span>{data.filter(item=>!item.decision).length} sem decisão</span></div>
     {data.map(item=><Decision key={`${item.code}:${item.decision?.decided_at ?? ''}`} item={item} busy={busy} onSave={input=>act(async()=>{await experiment.put(`${base}/items/${item.code}/decision`,input);reload();})}/>)}</Card>;
 }
 
 export default function ExperimentRound({projectId,round,busy,act}) {
   const base=`/projects/${projectId}/judgement-rounds/${round.id}`,complete=round.missing_judges.length===0;
   return <>
-    <Card><div className="section-heading"><div><h2>{round.name}</h2><p>{ROUND_LABELS[round.kind]}</p></div><span>{number(round.items)} itens{round.parameters.sampled && ` de ${number(round.parameters.population)}`}</span></div>
+    <Card><div className="section-heading"><div><h2>{round.name}</h2><p>{ROUND_LABELS[round.kind]}</p></div><span>{number(round.items)} itens</span></div>
       {round.judges.map(judge=><Judge key={judge} judge={judge} pending={round.missing_judges.includes(judge)} base={base} busy={busy} act={act}/>)}</Card>
     {complete && <Card><div className="section-heading"><div><h2>Concordância</h2><p>Calculada sobre as respostas individuais, antes da discussão.</p></div></div>
       <div className="table-scroll"><table><thead><tr><th>Pergunta</th><th>Itens comparados</th><th>Iguais</th><th>Não comparados</th><th>Percentual</th><th>Alfa de Krippendorff</th></tr></thead>

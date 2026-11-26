@@ -9,7 +9,7 @@ const normalized=value=>clip(value).replace(/\r\n?/g,'\n').trim();
 
 // `columns`: informações travadas (kind 'info') e respostas editáveis (kind 'answer'), com lista fechada em `options`.
 // `missing` é a condição, em fórmula do Excel, que pinta a célula enquanto faltar resposta; {col:chave} vira a célula da coluna.
-export async function buildWorkbook({title,instructions,columns,rows,control,reference}) {
+export async function buildWorkbook({title,instructions,columns,rows,control}) {
   const workbook=new ExcelJS.Workbook(),sheet=workbook.addWorksheet(MAIN,{views:[{state:'frozen',ySplit:HEADER_ROW,xSplit:1}]}),lists=workbook.addWorksheet(LISTS,{state:'veryHidden'});
   const first=HEADER_ROW+1,last=HEADER_ROW+Math.max(rows.length,1),place=key=>letter(columns.findIndex(column=>column.key===key)+1);
   const mainAnswer=columns.find(column=>column.kind==='answer');
@@ -37,12 +37,6 @@ export async function buildWorkbook({title,instructions,columns,rows,control,ref
   sheet.autoFilter={from:{row:HEADER_ROW,column:1},to:{row:last,column:columns.length}};
   // A proteção evita alteração acidental; a conferência de verdade é feita na importação.
   await sheet.protect('',{selectLockedCells:true,selectUnlockedCells:true,formatColumns:true,formatRows:true,autoFilter:true,spinCount:1000});
-  if(reference) {
-    const tab=workbook.addWorksheet(reference.name,{views:[{state:'frozen',ySplit:1}]});
-    tab.addRow(reference.header).font={bold:true};for(const row of reference.rows)tab.addRow(row.map(clip)).alignment={wrapText:true,vertical:'top'};
-    tab.columns.forEach((column,index)=>{column.width=index===0 ? 12 : 45;});
-    await tab.protect('',{formatColumns:true,formatRows:true,spinCount:1000});
-  }
   const hidden=workbook.addWorksheet(CONTROL,{state:'veryHidden'});
   for(const entry of Object.entries({...control,fingerprint:fingerprint(columns,rows)}))hidden.addRow(entry);
   return Buffer.from(await workbook.xlsx.writeBuffer());

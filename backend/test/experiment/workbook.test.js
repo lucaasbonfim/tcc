@@ -6,7 +6,7 @@ import {buildWorkbook,readAnswers,readControl} from '../../src/experiment/judgem
 const columns=[{key:'item',header:'Item',kind:'info'},{key:'texto',header:'Texto',kind:'info'},{key:'julgamento',header:'Julgamento',kind:'answer',options:['Correto','Incorreto','Não sei julgar'],missing:'AND({item}<>"",{julgamento}="")'},
   {key:'justificativa',header:'Justificativa',kind:'answer',missing:'AND({julgamento}="Incorreto",{justificativa}="")'}];
 const rows=[{item:'I001',texto:'=SOMA(A1)\r\nlinha 2'},{item:'I002',texto:'Outro'}],control={rodada:'r1',avaliador:'A1'};
-const spec={title:'Julgamento',instructions:'Escolha.',columns,rows,control,reference:{name:'Gabarito',header:['Código','Descrição'],rows:[['P01','Problema']]}};
+const spec={title:'Julgamento',instructions:'Escolha.',columns,rows,control};
 const rules=answers=>[...(answers.julgamento===null ? ['falta o julgamento'] : []),...(answers.julgamento==='Incorreto' && !answers.justificativa ? ['falta a justificativa'] : [])];
 const edit=async(change,buffer)=>{const workbook=new ExcelJS.Workbook();await workbook.xlsx.load(buffer ?? await buildWorkbook(spec));await change(workbook.getWorksheet('Julgamento'),workbook);return Buffer.from(await workbook.xlsx.writeBuffer());};
 const read=buffer=>readAnswers(buffer,{columns,rows,control,rules});
@@ -18,7 +18,7 @@ test('planilha tem lista fechada, células travadas, destaque do que falta e con
     assert.deepEqual(sheet.getCell('C6').dataValidation.type,'list');assert.equal(sheet.getCell('C6').dataValidation.errorStyle,'stop');
     assert.equal(sheet.getCell('C6').protection.locked,false);assert.notEqual(sheet.getCell('B6').protection?.locked,false);assert.ok(sheet.sheetProtection?.sheet);
     assert.equal(sheet.conditionalFormattings.length,2);assert.match(sheet.getCell('A3').formula ?? sheet.getCell('A3').value.formula,/COUNTA\(C6:C7\)/);
-    assert.equal(workbook.getWorksheet('Listas').state,'veryHidden');assert.equal(workbook.getWorksheet('Gabarito').getCell('A2').value,'P01');
+    assert.equal(workbook.getWorksheet('Listas').state,'veryHidden');
     assert.equal(sheet.getCell('B6').type,ExcelJS.ValueType.String);
   });
 });

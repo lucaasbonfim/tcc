@@ -13,7 +13,7 @@ import ResearchStatus from '../components/ResearchStatus';
 
 export default function ExperimentExecutionsPage() {
   const {projectId}=useParams(),base=`/projects/${projectId}`;
-  const project=useResearch(base),sets=useResearch(`${base}/segment-sets`,null,experiment),references=useResearch(`${base}/references`,null,experiment);
+  const project=useResearch(base),sets=useResearch(`${base}/segment-sets`,null,experiment);
   const executions=useResearch(`${base}/executions`,list=>list.some(item=>isOpen(item.status)),experiment);
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[created,setCreated]=useState(0);
   async function act(work) {
@@ -26,7 +26,7 @@ export default function ExperimentExecutionsPage() {
   return <div className="page-stack">
     <div className="page-heading"><div><Link className="back-link" to={`/admin/projects/${projectId}`}>← {project.data.name}</Link><h1>Execuções</h1>
       <p>Configure as repetições, acompanhe a fila e exporte os dados das questões de pesquisa.</p></div></div>
-    <ErrorMessage>{error || executions.error || sets.error || references.error}</ErrorMessage>
+    <ErrorMessage>{error || executions.error || sets.error}</ErrorMessage>
     <Card><div className="section-heading"><h2>Fila e resultados</h2><span>{list.length}</span></div>
       {!list.length ? <p className="muted">Nenhuma execução criada.</p> : <div className="table-scroll"><table>
         <thead><tr><th>Configuração</th><th>Sistema</th><th>Repetição</th><th>Estado</th><th>Casos</th><th>Último passo</th><th>Criada em</th><th><span className="sr-only">Ação</span></th></tr></thead>
@@ -36,7 +36,7 @@ export default function ExperimentExecutionsPage() {
           <td><Link to={`/admin/projects/${projectId}/executions/${item.id}`}>Abrir</Link></td></tr>)}</tbody></table></div>}
     </Card>
     <Card><div className="section-heading"><div><h2>Nova configuração</h2><p>As duas configurações recebem os mesmos limites e entradas.</p></div></div>
-      {sets.data && references.data ? <ExperimentExecutionForm key={created} project={project.data} sets={sets.data} references={references.data} started={list.some(item=>item.started_at)} busy={busy}
+      {sets.data ? <ExperimentExecutionForm key={created} project={project.data} sets={sets.data} busy={busy}
         onCreate={input=>act(async()=>{await experiment.post(`${base}/executions`,input);setCreated(value=>value+1);})}/> : <Loading>Carregando entradas…</Loading>}
     </Card>
     <Card><div className="section-heading"><div><h2>Exportar tabelas</h2><p>Reúnem todas as execuções concluídas do projeto.</p></div></div>

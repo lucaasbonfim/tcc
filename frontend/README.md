@@ -9,7 +9,7 @@ npm run lint
 npm run build
 ```
 
-Telas, em `/admin/projects/:id`: documento e versões do código, `inputs` (segmentos, regras e conferência), `executions` (configuração, fila e tabelas), `executions/:id` (artefatos, versões, tempo e consumo) e `judgement` (gabarito e julgamento por planilhas).
+Telas, em `/admin/projects/:id`: documento e versões do código, `inputs` (segmentos, regras e conferência), `executions` (configuração, fila e tabelas), `executions/:id` (artefatos, versões, tempo e consumo) e `judgement` (julgamento por planilhas, com decisão por maioria).
 
 ## Testes no navegador
 

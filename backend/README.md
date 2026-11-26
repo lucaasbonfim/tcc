@@ -40,12 +40,9 @@ As rotas abaixo ficam sob `/experiment/projects/:projectId`. Arquivos JSON e pla
 | GET | `/executions/:executionId[/export.json]` | Registros completos |
 | POST | `/executions/:executionId/cancel`, `/retry` | Cancelar e retomar do último passo |
 | GET | `/tables/:table.csv` | Tabelas das questões de pesquisa |
-| GET | `/references` | Situação dos gabaritos |
-| GET | `/references/:kind/segment-sets/:setId/template.xlsx` | Modelo do gabarito |
-| POST | `/references/:kind/segment-sets/:setId/commitment`, `/content` | Fechar por hash e importar |
 | GET/POST | `/judgement-rounds` | Listar e criar rodadas |
 | GET | `/judgement-rounds/:roundId` | Situação e concordância |
 | GET, POST | `/judgement-rounds/:roundId/judges/:judge/workbook.xlsx`, `/answers` | Planilha às cegas e respostas |
-| GET | `/judgement-rounds/:roundId/discussion` | Itens a discutir |
+| GET | `/judgement-rounds/:roundId/discussion` | Itens sem maioria, a discutir |
 | PUT | `/judgement-rounds/:roundId/items/:code/decision` | Decisão consolidada |
 | GET | `/judgement-rounds/:roundId/results.csv` | Resultado com a origem, depois da rodada encerrada |

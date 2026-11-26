@@ -8,8 +8,8 @@ import Button from '../components/Button';
 import Loading from '../components/Loading';
 import ErrorMessage from '../components/ErrorMessage';
 
-const STEPS=[['inputs','Segmentos e regras','Importe, confira e congele o que os agentes vão receber.'],['judgement','Avaliação humana','Feche o gabarito antes das execuções; depois, distribua as planilhas e registre as decisões.'],
-  ['executions','Execuções','Configure as repetições, acompanhe a fila e exporte os dados.']];
+const STEPS=[['inputs','Segmentos e regras','Importe, confira e congele o que os agentes vão receber.'],['executions','Execuções','Configure as execuções, acompanhe a fila e exporte os dados.'],
+  ['judgement','Avaliação humana','Depois das execuções, distribua as planilhas aos especialistas e registre as decisões.']];
 
 export default function ResearchProjectPage() {
   const {projectId}=useParams(),{data:project,error,loading,reload}=useResearch(`/projects/${projectId}`);

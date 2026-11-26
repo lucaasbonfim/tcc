@@ -36,10 +36,9 @@ Remove-Variable adminPassword
 
 1. Cadastre o projeto (repositório e referência do código) e envie o documento de requisitos.
 2. Em **Segmentos e regras**, importe os arquivos JSON, confira os avisos, faça a conferência por amostra e congele o conjunto.
-3. Em **Avaliação humana**, feche o gabarito antes da primeira execução.
-4. Em **Execuções**, configure as repetições. A fila processa uma execução por vez e retoma do último passo concluído.
-5. Em **Avaliação humana**, importe o gabarito, crie as rodadas, distribua as planilhas e registre as decisões.
-6. Exporte as tabelas das questões de pesquisa e os resultados do julgamento.
+3. Em **Execuções**, configure as execuções. A fila processa uma execução por vez e retoma do último passo concluído.
+4. Em **Avaliação humana**, crie as rodadas, distribua as planilhas aos especialistas e registre as decisões dos itens sem maioria.
+5. Exporte as tabelas das questões de pesquisa e os resultados do julgamento.
 
 Os artefatos ficam em `backend/artifacts`. Faça cópia do banco e desse diretório ([procedimento](docs/BACKUP_PESQUISA.md)).
 
