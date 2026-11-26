@@ -90,7 +90,18 @@ export function createOrchestrator({pool,artifacts,calls,tasks,pauses,settings,i
         return {detail:{segments:[...new Set([...rule.segments,...requirements.units.map(unit=>unit.key)])],code:code.units.map(unit=>unit.key),retrievals:[requirements.retrieval_id,code.retrieval_id]}};
       });
       const units=(await pool.query('SELECT key,path,symbol,kind,content FROM experiment.retrieval_units WHERE index_id=$1 AND key=ANY($2)',[environment.code_index,detail.code])).rows;
-      return {segments:segments.filter(segment=>detail.segments.includes(segment.internal_id)),code:detail.code.map(key=>units.find(unit=>unit.key===key))};
+      const retrieved=detail.code.map(key=>units.find(unit=>unit.key===key));
+      return {segments:segments.filter(segment=>detail.segments.includes(segment.internal_id)),code:[...retrieved,...await enclosing(environment,retrieved)]};
+    }
+    // Um método recuperado sozinho não basta para escrever um teste que compile: entram também a classe dele
+    // (declaração, campos e dependências) e os construtores, quando não vieram na recuperação.
+    async function enclosing(environment,retrieved) {
+      const owners=[...new Set(retrieved.filter(unit=>unit.kind==='method').map(unit=>`${unit.path}#${unit.symbol.replace(/\(\d+\)$/,'').split('.').slice(0,-1).join('.')}`))];
+      if(!owners.length)return [];
+      const constructors=owners.map(owner=>`${owner}.${owner.split('#')[1].split('.').pop()}%`);
+      const have=new Set(retrieved.map(unit=>unit.key));
+      return (await pool.query(`SELECT key,path,symbol,kind,content FROM experiment.retrieval_units WHERE index_id=$1 AND (key=ANY($2) OR (kind='method' AND key LIKE ANY($3)))
+        ORDER BY key`,[environment.code_index,owners,constructors])).rows.filter(unit=>!have.has(unit.key));
     }
 
     const buildTests=(rule,context)=>caseStep(`tests:${rule.code}`,rule,'elaborated',async cases=>{
