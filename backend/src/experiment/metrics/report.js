@@ -58,7 +58,15 @@ export function createReport({pool}) {
       revisao:review.decision,execucao_do_teste:run?.id,situacao_execucao:run?.status,classificacao:verdict?.classification,segmento_do_parecer:verdict?.content?.segmento,devolucao:back.reason,devolucao_aceita:back.accepted,
       resposta_devolucao:back.answer,situacao_final:item.status};
   }
-  // Dados brutos de cada caso. A distribuição da QP3 depende de definições ainda em aberto na metodologia.
+  // Categoria da QP3: o teste chegou a um resultado avaliável ("executed") na primeira tentativa, depois de alguma
+  // correção, ou nunca. O teste que não compila porque falta a funcionalidade no sistema fica sem execução concluída
+  // e é marcado à parte, porque é evidência de divergência. Casos sem teste ficam sem categoria.
+  const category=(tests,ordered)=>{
+    if(tests.length===0)return NONE;
+    const first=ordered.find(run=>run.status==='executed');
+    if(!first)return 'sem_execucao_concluida';
+    return first.test.round===0 && first.test.cycle===0 ? 'primeira_tentativa' : 'apos_correcoes';
+  };
   function testRows(report) {
     return report.cases.map(item=>{
       const tests=report.tests.filter(test=>test.case_id===item.id),runs=report.runs.filter(run=>tests.some(test=>test.id===run.unit_test_id));
@@ -66,7 +74,8 @@ export function createReport({pool}) {
       const back=report.returns.filter(value=>value.case_id===item.id),accepted=back.filter(value=>value.accepted);
       return {...identity(report),caso:item.code,regra:item.rule_code,testes_produzidos:tests.length,rodadas_antes_da_primeira_execucao:ordered[0]?.test.round ?? NONE,
         rodadas_totais:tests.filter(test=>test.round>0).length,ciclos_posteriores:Math.max(0,...tests.map(test=>test.cycle)),execucoes:ordered.length,primeira_execucao:ordered[0]?.status,ultima_execucao:ordered.at(-1)?.status,
-        devolucoes_aceitas:accepted.length,devolucoes_recusadas:back.length-accepted.length,motivos:back.map(value=>value.reason),situacao_final:item.status,motivo_final:item.status_reason,classificacao_final:item.classification};
+        devolucoes_aceitas:accepted.length,devolucoes_recusadas:back.length-accepted.length,motivos:back.map(value=>value.reason),situacao_final:item.status,motivo_final:item.status_reason,classificacao_final:item.classification,
+        categoria_qp3:category(tests,ordered),funcionalidade_ausente:item.classification==='divergencia' && ordered.at(-1)?.status==='compilation_error'};
     });
   }
   const tables={

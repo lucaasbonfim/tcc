@@ -22,11 +22,21 @@ test('matriz liga regra, caso, teste, execução e parecer, inclusive versões s
   assert.deepEqual(rows[0].segmentos_da_regra,['PROJ-S001']);assert.deepEqual(rows[0].segmentos_do_caso,['PROJ-S001']);assert.equal(rows[1].teste,'PROJ_R01_C01_Test');
 }));
 
-test('dados da QP3 trazem rodadas, ciclos e execuções sem impor categorias',options,()=>withReport(async({report,execution})=>{
+test('dados da QP3 trazem rodadas, ciclos, execuções e a categoria de cada caso',options,()=>withReport(async({report,execution})=>{
   const rows=await report.rows('qp3_testes',[execution.id]);
-  assert.deepEqual(rows.map(row=>[row.caso,row.rodadas_antes_da_primeira_execucao,row.ciclos_posteriores,row.execucoes,row.devolucoes_aceitas,row.situacao_final]),
-    [['PROJ-R01-C01',1,1,2,1,'closed'],['PROJ-R01-C02','',0,0,0,'not_automatable'],['PROJ-R01-C03',0,0,1,0,'closed']]);
+  assert.deepEqual(rows.map(row=>[row.caso,row.rodadas_antes_da_primeira_execucao,row.ciclos_posteriores,row.execucoes,row.devolucoes_aceitas,row.situacao_final,row.categoria_qp3,row.funcionalidade_ausente]),
+    [['PROJ-R01-C01',1,1,2,1,'closed','apos_correcoes',false],['PROJ-R01-C02','',0,0,0,'not_automatable','',false],['PROJ-R01-C03',0,0,1,0,'closed','primeira_tentativa',false]]);
 }));
+
+test('teste que não compila por falta da funcionalidade é divergência sem execução concluída',options,()=>withExperiment(context=>withOrchestrator(context,{
+  script:{avaliacao:({cases})=>({avaliacoes:cases.map(code=>evaluation(code,'divergencia'))})},
+  execute:()=>({status:'compilation_error',tests:[],compilation:{exit_code:1,stdout:'',stderr:'cannot find symbol: method calcularMulta()'},execution:null}),
+},async flow=>{
+  await flow.run();
+  const rows=await createReport({pool:flow.pool}).rows('qp3_testes',[flow.execution.id]);
+  assert.ok(rows.length>0);
+  for(const row of rows)assert.deepEqual([row.categoria_qp3,row.funcionalidade_ausente,row.classificacao_final],['sem_execucao_concluida',true,'divergencia']);
+})));
 
 test('classificação final, devoluções e consumo são consistentes',options,()=>withReport(async({report,execution})=>{
   const verdicts=await report.rows('qp4_classificacoes',[execution.id]);
