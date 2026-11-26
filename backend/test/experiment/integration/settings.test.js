@@ -5,7 +5,7 @@ import {createExecutionSettings} from '../../../src/experiment/execution/setting
 
 const options={skip:!databaseUrl};
 export const environmentOf=(overrides={})=>async()=>({claudeCodeVersion:'2.1.330',application:{commit:'c'.repeat(40),modified:false},embedding:{model:'sintetico',digest:'digest-1'},...overrides});
-const input=(execution,extra={})=>({code_version_id:execution.code_version_id,segment_set_id:execution.segment_set_id,system_version:'original',repetitions:2,effort:'medium',
+const input=(execution,extra={})=>({code_version_id:execution.code_version_id,segment_set_id:execution.segment_set_id,repetitions:2,effort:'medium',
   review_rounds:2,correction_cycles:3,retrieved_segments:5,retrieved_code_units:5,...extra});
 
 test('cria as repetições das duas configurações com a mesma configuração congelada',options,()=>withExperiment(async context=>{
@@ -20,7 +20,7 @@ test('cria as repetições das duas configurações com a mesma configuração c
   await settings.verify(created[0]);
   // Pedir mais repetições continua a numeração; o banco recusa um número repetido.
   assert.deepEqual((await settings.create(input(fixture,{repetitions:1,configurations:['multi_agent']}))).map(row=>row.repetition),[3]);
-  const [first]=created,copy=['project_id','code_version_id','segment_set_id','configuration','system_version','repetition','settings','settings_sha256'];
+  const [first]=created,copy=['project_id','code_version_id','segment_set_id','configuration','repetition','settings','settings_sha256'];
   const duplicate=()=>context.pool.query(`INSERT INTO experiment.executions(id,${copy.join(',')}) SELECT gen_random_uuid(),${copy.join(',')} FROM experiment.executions WHERE id=$1`,[first.id]);
   await assert.rejects(duplicate(),error=>error.code==='23505');
   await context.pool.query("UPDATE experiment.executions SET status='invalidated' WHERE id=$1",[first.id]);
@@ -40,7 +40,7 @@ test('ambiente diferente do congelado impede o início',options,()=>withExperime
 
 test('recusa rascunho, versão de outro projeto e valores inválidos',options,()=>withExperiment(async context=>{
   const fixture=await createExecutionFixture(context),settings=createExecutionSettings({pool:context.pool,environment:environmentOf()});
-  for(const extra of [{effort:'ultra'},{review_rounds:-1},{repetitions:0},{configurations:['sem_revisor']},{system_version:'outra'},{retrieved_segments:0}])
+  for(const extra of [{effort:'ultra'},{review_rounds:-1},{repetitions:0},{configurations:['sem_revisor']},{retrieved_segments:0}])
     await assert.rejects(settings.create(input(fixture,extra)),error=>error.statusCode===422);
   await assert.rejects(settings.create(input(fixture,{code_version_id:fixture.project_id})),/não pertence/);
   const {createSegmentSetService}=await import('../../../src/experiment/inputs/segment-sets.js'),{segmentsFile}=await import('../../../test-support/experiment-database.js');

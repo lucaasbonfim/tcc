@@ -1,13 +1,13 @@
 import {useState} from 'react';
 import {date,shortId} from '../utils/research';
-import {CONFIGURATION_LABELS,EFFORT_LABELS,SYSTEM_LABELS} from '../utils/experiment';
+import {CONFIGURATION_LABELS,EFFORT_LABELS} from '../utils/experiment';
 import Button from './Button';
 
 // Sem valores iniciais: os limites são definidos pelo piloto, e um padrão da tela poderia passar por escolha.
 const NUMBERS=[['repetitions','Repetições',1,30],['review_rounds','Rodadas de revisão',0,10],['correction_cycles','Ciclos de correção',0,10],['retrieved_segments','Segmentos recuperados',1,50],['retrieved_code_units','Unidades de código recuperadas',1,50]];
 
 export default function ExperimentExecutionForm({project,sets,busy,onCreate}) {
-  const [form,setForm]=useState({code_version_id:'',segment_set_id:'',system_version:'',effort:'',...Object.fromEntries(NUMBERS.map(([key])=>[key,'']))});
+  const [form,setForm]=useState({code_version_id:'',segment_set_id:'',effort:'',...Object.fromEntries(NUMBERS.map(([key])=>[key,'']))});
   const [configurations,setConfigurations]=useState(Object.keys(CONFIGURATION_LABELS));
   const frozen=sets.filter(set=>set.status==='frozen'),set=(key,value)=>setForm(current=>({...current,[key]:value}));
   const select=(key,label,options)=><label>{label}<select required disabled={busy} value={form[key]} onChange={event=>set(key,event.target.value)}><option value="">Selecione</option>
@@ -18,7 +18,6 @@ export default function ExperimentExecutionForm({project,sets,busy,onCreate}) {
     <div className="experiment-fields">
       {select('segment_set_id','Conjunto de segmentos',frozen.map(item=>[item.id,`Versão ${item.version} · ${item.document_name}`]))}
       {select('code_version_id','Versão do código',project.versions.map(item=>[item.id,`${item.requested_ref} · ${shortId(item.commit_sha)} · ${date(item.resolved_at)}`]))}
-      {select('system_version','Versão do sistema',Object.entries(SYSTEM_LABELS))}
       {select('effort','Nível de esforço',Object.entries(EFFORT_LABELS))}
       {NUMBERS.map(([key,label,min,max])=><label key={key}>{label}<input type="number" required min={min} max={max} disabled={busy} value={form[key]} onChange={event=>set(key,event.target.value)}/></label>)}
     </div>

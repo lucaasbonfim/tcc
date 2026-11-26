@@ -40,7 +40,6 @@ export async function createExecutions(page,projectUrl,{repetitions='1'}={}) {
   await page.goto(`${projectUrl}/executions`);
   await page.getByLabel('Conjunto de segmentos').selectOption({index:1});
   await page.getByLabel('Versão do código').selectOption({index:1});
-  await page.getByLabel('Versão do sistema').selectOption('original');
   await page.getByLabel('Nível de esforço').selectOption('medium');
   for(const [label,value] of [['Repetições',repetitions],['Rodadas de revisão','2'],['Ciclos de correção','2'],['Segmentos recuperados','3'],['Unidades de código recuperadas','3']])await page.getByLabel(label).fill(value);
   await page.getByRole('button',{name:'Criar execuções'}).click();

@@ -3,7 +3,7 @@ import {Link,useNavigate,useParams,useSearchParams} from 'react-router-dom';
 import {useResearch} from '../hooks/useResearch';
 import {experiment} from '../services/experiment.service';
 import {date} from '../utils/research';
-import {CASE_LABELS,CONFIGURATION_LABELS,EFFORT_LABELS,FINDING_LABELS,SYSTEM_LABELS,VERDICT_LABELS,duration,isOpen,money} from '../utils/experiment';
+import {CASE_LABELS,CONFIGURATION_LABELS,EFFORT_LABELS,FINDING_LABELS,VERDICT_LABELS,duration,isOpen,money} from '../utils/experiment';
 import Button from '../components/Button';
 import Card from '../components/Card';
 import ErrorMessage from '../components/ErrorMessage';
@@ -64,7 +64,7 @@ export default function ExperimentExecutionPage() {
   return <div className="page-stack">
     <div className="page-heading"><div><Link className="back-link" to={`/admin/projects/${projectId}/executions`}>← Execuções de {execution.project_name}</Link>
       <h1>{CONFIGURATION_LABELS[execution.configuration]}, repetição {execution.repetition}</h1>
-      <p>Versão {SYSTEM_LABELS[execution.system_version].toLowerCase()} do sistema · início em {date(execution.started_at)} · {duration(data.time.processing_ms)} de processamento · {money(data.consumption.total.equivalent_cost)}</p></div>
+      <p>Início em {date(execution.started_at)} · {duration(data.time.processing_ms)} de processamento · {money(data.consumption.total.equivalent_cost)}</p></div>
       <div className="heading-actions"><ResearchStatus status={execution.status}/></div></div>
     <ErrorMessage>{actionError || error}</ErrorMessage>
     {execution.status_reason && <p className="notice compact">{execution.status_reason}</p>}

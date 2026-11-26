@@ -34,7 +34,6 @@ export function createExecutionSettings({pool,environment}) {
     async create(input) {
       const configurations=input.configurations ?? CONFIGURATIONS,repetitions=integer(input.repetitions,1,30,'Repetições');
       assert(Array.isArray(configurations) && configurations.length>0 && configurations.every(item=>CONFIGURATIONS.includes(item)) && new Set(configurations).size===configurations.length,'Configuração inválida.',422);
-      assert(['original','modified'].includes(input.system_version),'Versão do sistema inválida.',422);
       const settings=buildSettings(input,await environment()),hash=sha256(settings);
       return transaction(pool,async db=>{
         const set=(await db.query('SELECT * FROM experiment.segment_sets WHERE id=$1 FOR SHARE',[input.segment_set_id])).rows[0];
@@ -46,12 +45,12 @@ export function createExecutionSettings({pool,environment}) {
         // não crie outra "repetição 1". O número é o mesmo nas duas configurações.
         await db.query('SELECT 1 FROM research.projects WHERE id=$1 FOR UPDATE',[set.project_id]);
         const last=(await db.query(`SELECT COALESCE(max(repetition),0) AS n FROM experiment.executions WHERE project_id=$1 AND segment_set_id=$2 AND code_version_id=$3
-          AND system_version=$4 AND settings_sha256=$5`,[set.project_id,set.id,version.id,input.system_version,hash])).rows[0].n;
+          AND settings_sha256=$4`,[set.project_id,set.id,version.id,hash])).rows[0].n;
         // Nas repetições pares a ordem se inverte, para que nenhuma configuração rode sempre antes da outra.
         const created=[];
         for(let repetition=last+1;repetition<=last+repetitions;repetition++)for(const configuration of repetition%2===1 ? configurations : [...configurations].reverse())
-          created.push((await db.query(`INSERT INTO experiment.executions(id,project_id,code_version_id,segment_set_id,configuration,system_version,repetition,settings,settings_sha256)
-            VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,[randomUUID(),set.project_id,version.id,set.id,configuration,input.system_version,repetition,settings,hash])).rows[0]);
+          created.push((await db.query(`INSERT INTO experiment.executions(id,project_id,code_version_id,segment_set_id,configuration,repetition,settings,settings_sha256)
+            VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,[randomUUID(),set.project_id,version.id,set.id,configuration,repetition,settings,hash])).rows[0]);
         return created;
       });
     },

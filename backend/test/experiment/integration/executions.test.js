@@ -36,7 +36,7 @@ test('lista o andamento, detalha e exporta',options,()=>withApi(async({run,execu
 }));
 
 test('cria repetições e recusa conjunto, projeto ou tabela de fora',options,()=>withApi(async({execution,call,json,context})=>{
-  const input={segment_set_id:execution.segment_set_id,code_version_id:execution.code_version_id,system_version:'modified',repetitions:2,effort:'medium',review_rounds:2,correction_cycles:3,retrieved_segments:5,retrieved_code_units:5};
+  const input={segment_set_id:execution.segment_set_id,code_version_id:execution.code_version_id,repetitions:2,effort:'medium',review_rounds:2,correction_cycles:3,retrieved_segments:5,retrieved_code_units:5};
   assert.equal((await json('/executions','POST',input)).length,4);
   assert.equal((await call('/executions','POST',{...input,segment_set_id:context.project.id})).status,404);
   assert.equal((await call('/executions','POST',{...input,segment_set_id:'x'})).status,400);

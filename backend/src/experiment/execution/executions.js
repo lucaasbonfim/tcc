@@ -8,7 +8,7 @@ export function createExecutionService({pool,settings,queue,report}) {
   };
   return {
     async list(projectId) {
-      return (await pool.query(`SELECT e.id,e.configuration,e.system_version,e.repetition,e.status,e.status_reason,e.resume_after,e.settings_sha256,e.created_at,e.started_at,e.finished_at,v.commit_sha,s.version AS segment_set_version,
+      return (await pool.query(`SELECT e.id,e.configuration,e.repetition,e.status,e.status_reason,e.resume_after,e.settings_sha256,e.created_at,e.started_at,e.finished_at,v.commit_sha,s.version AS segment_set_version,
         (SELECT count(*)::int FROM experiment.cases c WHERE c.execution_id=e.id) AS cases,
         (SELECT count(*)::int FROM experiment.cases c WHERE c.execution_id=e.id AND c.status NOT IN ('elaborated','in_review','released','executed','in_correction')) AS finished_cases,
         (SELECT key FROM experiment.execution_steps p WHERE p.execution_id=e.id ORDER BY finished_at DESC LIMIT 1) AS last_step,e.replaces_execution_id,
@@ -31,8 +31,8 @@ export function createExecutionService({pool,settings,queue,report}) {
         assert(original,'Execução não encontrada.',404);
         assert(['invalidated','cancelled'].includes(original.status),'Só uma execução invalidada ou cancelada pode ser refeita.',409);
         assert((await db.query('SELECT 1 FROM experiment.executions WHERE replaces_execution_id=$1',[id])).rows.length===0,'Esta execução já foi refeita.',409);
-        const created=(await db.query(`INSERT INTO experiment.executions(id,project_id,code_version_id,segment_set_id,configuration,system_version,repetition,settings,settings_sha256,replaces_execution_id)
-          SELECT $2,project_id,code_version_id,segment_set_id,configuration,system_version,repetition,settings,settings_sha256,id FROM experiment.executions WHERE id=$1
+        const created=(await db.query(`INSERT INTO experiment.executions(id,project_id,code_version_id,segment_set_id,configuration,repetition,settings,settings_sha256,replaces_execution_id)
+          SELECT $2,project_id,code_version_id,segment_set_id,configuration,repetition,settings,settings_sha256,id FROM experiment.executions WHERE id=$1
           RETURNING id,configuration,repetition,settings_sha256,replaces_execution_id`,[id,randomUUID()])).rows[0];
         return created;
       }).catch(error=>{

@@ -34,6 +34,6 @@ export async function createExecutionFixture({pool,store,projects,project,docume
   await sets.importRules(project.id,set.id,{versao_formato:'1',regras:[{id_regra:'PROJ-R01',enunciado:'Regra.',segmentos:['PROJ-S001']}]});
   await sets.freeze(project.id,set.id);
   const {versions}=await projects.detail(project.id);
-  return (await pool.query(`INSERT INTO experiment.executions(id,project_id,code_version_id,segment_set_id,configuration,system_version,repetition,settings,settings_sha256,status,started_at)
-    VALUES($1,$2,$3,$4,$5,'original',1,'{}',$6,'running',now()) RETURNING *`,[randomUUID(),project.id,versions[0].id,set.id,configuration,'0'.repeat(64)])).rows[0];
+  return (await pool.query(`INSERT INTO experiment.executions(id,project_id,code_version_id,segment_set_id,configuration,repetition,settings,settings_sha256,status,started_at)
+    VALUES($1,$2,$3,$4,$5,1,'{}',$6,'running',now()) RETURNING *`,[randomUUID(),project.id,versions[0].id,set.id,configuration,'0'.repeat(64)])).rows[0];
 }

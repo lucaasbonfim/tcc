@@ -42,7 +42,7 @@ test('casos trazem versões inicial e final, e o CSV não vira fórmula',options
   const rows=await report.rows('qp2_casos',[execution.id]);
   assert.ok(rows.every(row=>row.inicial && row.final));
   const csv=await report.csv('qp2_casos',[execution.id]);
-  assert.ok(csv.startsWith('﻿"projeto","versao_sistema","configuracao"'));assert.ok(csv.includes(`"'=SOMA(A1)"`));
+  assert.ok(csv.startsWith('﻿"projeto","configuracao"'));assert.ok(csv.includes(`"'=SOMA(A1)"`));
   await assert.rejects(report.csv('gabarito',[execution.id]),/desconhecida/);
   for(const name of report.tableNames)assert.equal(typeof await report.csv(name,[execution.id]),'string',name);
 }));

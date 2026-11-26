@@ -1,5 +1,4 @@
 export const CONFIGURATION_LABELS={centralized:'Centralizada',multi_agent:'Multiagente'};
-export const SYSTEM_LABELS={original:'Original',modified:'Modificada'};
 export const EFFORT_LABELS={low:'Baixo',medium:'Médio',high:'Alto',xhigh:'Muito alto',max:'Máximo'};
 export const AGENT_NAMES={agent1:'Agente 1 (requisitos e casos)',agent2:'Agente 2 (testes unitários)',agent3:'Agente 3 (revisão)',agent4:'Agente 4 (avaliação)',central:'Agente centralizado'};
 export const TASK_NAMES={analise:'Análise dos requisitos',casos:'Casos de teste',testes:'Testes unitários',revisao:'Revisão dos testes',correcao:'Correção do teste',avaliacao:'Avaliação do resultado',devolucao:'Resposta à devolução'};

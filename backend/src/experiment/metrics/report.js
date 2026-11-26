@@ -36,7 +36,7 @@ export function createReport({pool}) {
       time:processingTime({execution,steps,pauses,calls}),consumption:consumption(calls,{model:execution.settings.model ?? 'claude-sonnet-5-5'})};
   }
 
-  const identity=({execution})=>({projeto:execution.project_name,versao_sistema:execution.system_version,configuracao:execution.configuration,repeticao:execution.repetition,execucao:execution.id});
+  const identity=({execution})=>({projeto:execution.project_name,configuracao:execution.configuration,repeticao:execution.repetition,execucao:execution.id});
   // Uma linha por versão de teste. Regras sem caso e casos sem teste também aparecem.
   function matrix(report) {
     return report.rules.flatMap(rule=>{

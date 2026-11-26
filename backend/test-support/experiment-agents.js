@@ -50,7 +50,7 @@ export async function withOrchestrator(context,{script={},execute,configuration=
   try {
     const {pool,store}=context,artifacts=createArtifacts({pool}),environment=async()=>({claudeCodeVersion:'2.1.330',application:{commit:'c'.repeat(40),modified:false},embedding:{model:'sintetico',digest:'digest-1'}});
     const fixture=await createExecutionFixture(context),settings=createExecutionSettings({pool,environment});
-    const [execution]=await settings.create({code_version_id:fixture.code_version_id,segment_set_id:fixture.segment_set_id,system_version:'original',repetitions:1,configurations:[configuration],
+    const [execution]=await settings.create({code_version_id:fixture.code_version_id,segment_set_id:fixture.segment_set_id,repetitions:1,configurations:[configuration],
       effort:'medium',review_rounds:2,correction_cycles:2,retrieved_segments:3,retrieved_code_units:3,...limits});
     const indexId=randomUUID();
     await pool.query(`INSERT INTO experiment.retrieval_indexes(id,kind,code_version_id,embedding_model,embedding_digest,dimensions,content_sha256,unit_count,elapsed_ms) VALUES($1,'code',$2,'s',$3,1,$4,1,1)`,
