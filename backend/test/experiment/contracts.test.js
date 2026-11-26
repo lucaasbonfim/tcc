@@ -26,7 +26,9 @@ test('teste unitário segue o nome do caso e não carrega o Spring',()=>{
   has(validate(item({codigo:'class Outra { @Test void a() {} }'})),/deve se chamar/);
   has(validate(item({codigo:`class ${name} {}`})),/método de teste/);
   has(validate(item({codigo:`@SpringBootTest class ${name} { @Test void a() {} }`})),/Spring/);
-  has(validate(item({pacote:'app'})),/pacote informado/);
+  assert.deepEqual(validate(item({pacote:'com.exemplo.LojaVirtual.service',codigo:`package com.exemplo.LojaVirtual.service;
+class ${name} { @Test void a() {} }`})),[]);
+  has(validate(item({pacote:'app'})),/pacote informado/);has(validate(item({pacote:'app..regra'})),/pacote inválido/);
   has(validate({testes:[]}),/sem resposta/);has(validate(item({codigo_caso:'PROJ-R09-C01'})),/inexistente/);
   has(validate({testes:[...item().testes,...item().testes]}),/repetido/);
 });

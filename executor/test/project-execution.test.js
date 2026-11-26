@@ -50,6 +50,7 @@ test('falha de limpeza interrompe o executor',async()=>{
 
 test('valida imagem, nome da classe, hash e limites',()=>{
   assert.throws(()=>validateProjectRequest({...request,image_id:'tcc-project:latest'}),/image/);
+  assert.equal(validateProjectRequest({...request,test:{...request.test,class_name:'com.exemplo.LojaVirtual.service.RegraTest'}}).test.class_name,'com.exemplo.LojaVirtual.service.RegraTest');
   for(const class_name of ['../x','app.regra','app/Regra','A;B',''])assert.throws(()=>validateProjectRequest({...request,test:{...request.test,class_name}}),/class name/);
   assert.throws(()=>validateProjectRequest({...request,test:{...request.test,code:`${code} `}}),/hash/);
   assert.throws(()=>validateProjectRequest({...request,limits:{memory:1}}),/range/);

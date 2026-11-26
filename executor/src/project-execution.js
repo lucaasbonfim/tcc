@@ -10,7 +10,7 @@ export function validateProjectRequest(request) {
   ensure(request?.protocol_version===2 && isUuid(request.job_id),'Invalid project execution identity');
   ensure(immutableImage(request.image_id),'Pinned project image required');
   const test=request.test;
-  ensure(test && typeof test.class_name==='string' && /^(?:[a-z][a-z0-9_]*\.)*[A-Z][A-Za-z0-9_]{0,99}$/.test(test.class_name) && test.class_name.length<=240,'Invalid test class name');
+  ensure(test && typeof test.class_name==='string' && /^(?:[A-Za-z_][A-Za-z0-9_]*\.)*[A-Z][A-Za-z0-9_]{0,99}$/.test(test.class_name) && test.class_name.length<=240,'Invalid test class name');
   ensure(typeof test.code==='string' && test.code.length>0 && Buffer.byteLength(test.code)<=MAX_CODE_BYTES && sha256(test.code)===test.sha256,'Test hash/size mismatch');
   return {...request,limits:resolveLimits({...PROJECT_LIMITS,...request.limits})};
 }

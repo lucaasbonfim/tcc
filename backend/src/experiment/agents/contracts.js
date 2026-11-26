@@ -57,7 +57,7 @@ export function validateTests(caseCodes) {
       if(!new RegExp(`\\bclass\\s+${name}\\b`).test(item.codigo))problems.push(`a classe deve se chamar ${name}`);
       const declared=item.codigo.match(/^\s*package\s+([\w.]+)\s*;/m)?.[1] ?? null;
       if(declared!==item.pacote)problems.push('o pacote informado difere do declarado no código');
-      if(item.pacote!==null && !/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/.test(item.pacote))problems.push('pacote inválido');
+      if(item.pacote!==null && !/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/.test(item.pacote))problems.push('pacote inválido');
       if(!/@(Test|ParameterizedTest)\b/.test(item.codigo))problems.push('o código não tem método de teste');
       for(const [pattern,message] of FORBIDDEN)if(pattern.test(item.codigo))problems.push(message);
     }

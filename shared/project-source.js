@@ -1,5 +1,5 @@
 import {spawn} from 'node:child_process';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {access,mkdtemp,readdir,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {ensure} from './execution-protocol.js';
@@ -19,6 +19,17 @@ function runGit(args,{cwd,timeout=180000}) {
   });
 }
 
+// O projeto Maven fica na raiz do repositório ou em uma única pasta de primeiro nível (por exemplo, backend/).
+// Sem pom.xml na raiz e com mais de uma pasta candidata, a raiz é mantida e a preparação recusa o projeto.
+async function moduleRoot(directory) {
+  const hasPom=async path=>{try{await access(join(path,'pom.xml'));return true;}catch{return false;}};
+  if(await hasPom(directory))return directory;
+  const modules=[];
+  for(const entry of await readdir(directory,{withFileTypes:true}))
+    if(entry.isDirectory() && !entry.name.startsWith('.') && await hasPom(join(directory,entry.name)))modules.push(join(directory,entry.name));
+  return modules.length===1 ? modules[0] : directory;
+}
+
 // Obtém exatamente o commit pedido. O git confere os objetos baixados; nada do projeto é executado.
 export async function withProjectSource({repositoryUrl,commitSha},action,{git=runGit}={}) {
   ensure(REPOSITORY.test(repositoryUrl ?? '') && COMMIT.test(commitSha ?? ''),'Invalid project repository or commit');
@@ -33,6 +44,6 @@ export async function withProjectSource({repositoryUrl,commitSha},action,{git=ru
     await run('fetch','-q','--depth','1','--no-tags',`${repositoryUrl}.git`,commitSha);
     await run('checkout','-q','--detach',commitSha);
     ensure(await run('rev-parse','HEAD')===commitSha,'Project source does not match the commit');
-    return await action(directory);
+    return await action(await moduleRoot(directory));
   }finally{await rm(directory,{recursive:true,force:true,maxRetries:3});}
 }
