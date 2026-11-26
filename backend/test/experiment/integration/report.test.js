@@ -38,6 +38,16 @@ test('teste que não compila por falta da funcionalidade é divergência sem exe
   for(const row of rows)assert.deepEqual([row.categoria_qp3,row.funcionalidade_ausente,row.classificacao_final],['sem_execucao_concluida',true,'divergencia']);
 })));
 
+test('correção depois da primeira execução conta como após correções, e caso aberto no limite fica sem execução concluída',options,()=>withExperiment(context=>withOrchestrator(context,{
+  limits:{correction_cycles:1},
+  script:{avaliacao:({cases,count})=>({avaliacoes:cases.map(code=>count===1 || code.endsWith('C02') ? evaluation(code,'erro_do_teste','D4') : evaluation(code))})},
+},async flow=>{
+  await flow.run();
+  const rows=await createReport({pool:flow.pool}).rows('qp3_testes',[flow.execution.id]);
+  assert.deepEqual(rows.map(row=>[row.caso,row.primeira_execucao,row.testes_produzidos,row.situacao_final,row.categoria_qp3]),
+    [['PROJ-R01-C01','executed',2,'closed','apos_correcoes'],['PROJ-R01-C02','executed',2,'open_at_limit','sem_execucao_concluida']]);
+})));
+
 test('classificação final, devoluções e consumo são consistentes',options,()=>withReport(async({report,execution})=>{
   const verdicts=await report.rows('qp4_classificacoes',[execution.id]);
   assert.deepEqual(verdicts.map(row=>[row.caso,row.ciclo,row.classificacao,row.final]).sort(),[['PROJ-R01-C01',0,'erro_do_teste',false],['PROJ-R01-C01',1,'divergencia',true],['PROJ-R01-C03',0,'conforme',true]]);

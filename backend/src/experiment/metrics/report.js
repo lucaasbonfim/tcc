@@ -59,14 +59,17 @@ export function createReport({pool}) {
       revisao:review.decision,execucao_do_teste:run?.id,situacao_execucao:run?.status,classificacao:verdict?.classification,segmento_do_parecer:verdict?.content?.segmento,devolucao:back.reason,devolucao_aceita:back.accepted,
       resposta_devolucao:back.answer,situacao_final:item.status};
   }
-  // Categoria da QP3: o teste chegou a um resultado avaliável ("executed") na primeira tentativa, depois de alguma
-  // correção, ou nunca. O teste que não compila porque falta a funcionalidade no sistema fica sem execução concluída
-  // e é marcado à parte, porque é evidência de divergência. Casos sem teste ficam sem categoria.
-  const category=(tests,ordered)=>{
+  // Categoria da QP3, conforme a Seção 4.9 do texto. A execução é concluída quando o caso termina encerrado pelo avaliador
+  // com a última versão do teste executada (resultado avaliável, aprovado ou não) e sem erro de ambiente. Concluída com uma
+  // única versão do teste é primeira tentativa; com mais de uma, houve correção antes ou depois da primeira execução.
+  // Retido, devolução recusada, não resolvido, aberto no limite e o teste que não compila por falta da funcionalidade
+  // ficam sem execução concluída (o último é marcado à parte, por ser evidência de divergência). Casos sem teste ficam sem categoria.
+  const category=(item,tests,ordered)=>{
     if(tests.length===0)return NONE;
-    const first=ordered.find(run=>run.status==='executed');
-    if(!first)return 'sem_execucao_concluida';
-    return first.test.round===0 && first.test.cycle===0 ? 'primeira_tentativa' : 'apos_correcoes';
+    const last=tests.reduce((a,b)=>a.version>b.version ? a : b),run=ordered.find(value=>value.unit_test_id===last.id);
+    const concluded=item.status==='closed' && run?.status==='executed' && item.classification!=='erro_de_ambiente';
+    if(!concluded)return 'sem_execucao_concluida';
+    return tests.length===1 ? 'primeira_tentativa' : 'apos_correcoes';
   };
   function testRows(report) {
     return report.cases.map(item=>{
@@ -76,7 +79,7 @@ export function createReport({pool}) {
       return {...identity(report),caso:item.code,regra:item.rule_code,testes_produzidos:tests.length,rodadas_antes_da_primeira_execucao:ordered[0]?.test.round ?? NONE,
         rodadas_totais:tests.filter(test=>test.round>0).length,ciclos_posteriores:Math.max(0,...tests.map(test=>test.cycle)),execucoes:ordered.length,primeira_execucao:ordered[0]?.status,ultima_execucao:ordered.at(-1)?.status,
         devolucoes_aceitas:accepted.length,devolucoes_recusadas:back.length-accepted.length,motivos:back.map(value=>value.reason),situacao_final:item.status,motivo_final:item.status_reason,classificacao_final:item.classification,
-        categoria_qp3:category(tests,ordered),funcionalidade_ausente:item.classification==='divergencia' && ordered.at(-1)?.status==='compilation_error'};
+        categoria_qp3:category(item,tests,ordered),funcionalidade_ausente:item.classification==='divergencia' && ordered.at(-1)?.status==='compilation_error'};
     });
   }
   const tables={
