@@ -14,5 +14,8 @@ test('pesquisador configura as duas configurações, acompanha a fila e exporta 
   const download=page.waitForEvent('download');
   await page.getByRole('button',{name:'Matriz de rastreabilidade'}).click();
   expect((await download).suggestedFilename()).toBe('matriz.csv');
+  const excel=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Exportar tudo em Excel'}).click();
+  expect((await excel).suggestedFilename()).toBe('tabelas.xlsx');
   expect(errors).toEqual([]);
 });

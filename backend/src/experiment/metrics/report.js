@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import {assert} from '../../research/shared/errors.js';
 import {csvCell} from '../../research/shared/csv.js';
 import {testClassName} from '../agents/contracts.js';
@@ -110,5 +111,24 @@ export function createReport({pool}) {
       return all;
     },
     async csv(name,executionIds) {return table(await this.rows(name,executionIds));},
+    // As mesmas tabelas numa planilha para leitura: uma aba por tabela, com cabeçalho fixo e filtro. Os valores não
+    // são resumidos nem recalculados; listas viram texto separado por ponto e vírgula.
+    async workbook(executionIds) {
+      const reports=[];for(const id of executionIds)reports.push(await data(id));
+      const workbook=new ExcelJS.Workbook();
+      const cell=value=>Array.isArray(value) ? value.join('; ') : typeof value==='boolean' ? (value ? 'sim' : 'não') : value ?? '';
+      const sheet=(name,rows)=>{
+        const header=Object.keys(rows[0] ?? {sem_dados:''}),tab=workbook.addWorksheet(name,{views:[{state:'frozen',ySplit:1}]});
+        tab.addRow(header).font={bold:true};
+        for(const row of rows)tab.addRow(header.map(key=>{const value=cell(row[key]);return typeof value==='string' && value.length>32000 ? `${value.slice(0,32000)} [cortado]` : value;}));
+        tab.autoFilter={from:{row:1,column:1},to:{row:1,column:header.length}};
+        header.forEach((key,index)=>{const longest=Math.max(key.length,...rows.slice(0,200).map(row=>String(cell(row[key])).split('\n')[0].length));tab.getColumn(index+1).width=Math.min(60,Math.max(10,longest+2));});
+      };
+      sheet('Execuções',reports.map(report=>({...identity(report),situacao:report.execution.status,commit:report.execution.commit_sha,inicio:report.execution.started_at,fim:report.execution.finished_at,
+        processamento_ms:report.time.processing_ms,modelo:report.execution.settings.model,esforco:report.execution.settings.effort,hash_configuracao:report.execution.settings_sha256})));
+      const titles={matriz:'Matriz',qp1_apontamentos:'QP1 apontamentos',qp2_casos:'QP2 casos',qp3_testes:'QP3 testes',qp4_classificacoes:'QP4 classificações',qp5_tempo:'QP5 tempo',qp5_consumo:'QP5 consumo',devolucoes:'Devoluções'};
+      for(const [name,build] of Object.entries(tables))sheet(titles[name] ?? name,reports.flatMap(build));
+      return Buffer.from(await workbook.xlsx.writeBuffer());
+    },
   };
 }

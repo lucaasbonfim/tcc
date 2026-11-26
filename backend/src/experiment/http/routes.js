@@ -44,10 +44,12 @@ export function createExperimentRouter({segmentSets,executions,judgement,segment
     const data=await executions.detail(params.projectId,params.executionId);
     response.attachment(`execucao-${params.executionId}.json`).type('application/json').send(JSON.stringify(data,null,2));
   });
+  const chosenExecutions=query=>typeof query.executions==='string' && query.executions ? query.executions.split(',').map(uuid) : [];
   router.get('/projects/:projectId/tables/:table.csv',async({params,query},response)=>{
-    const ids=typeof query.executions==='string' && query.executions ? query.executions.split(',').map(uuid) : [];
-    response.attachment(`${params.table.replace(/[^a-z0-9_]/g,'')}.csv`).type('text/csv').send(await executions.table(params.projectId,params.table,ids));
+    response.attachment(`${params.table.replace(/[^a-z0-9_]/g,'')}.csv`).type('text/csv').send(await executions.table(params.projectId,params.table,chosenExecutions(query)));
   });
+  router.get('/projects/:projectId/tables.xlsx',async({params,query},response)=>
+    response.attachment('tabelas.xlsx').type(XLSX).send(await executions.workbook(params.projectId,chosenExecutions(query))));
 
   const workbook=request=>{assert(Buffer.isBuffer(request.body) && request.body.length>0,'Envie a planilha.');return request.body;};
   const sendWorkbook=(response,name,buffer)=>response.attachment(`${name}.xlsx`).type(XLSX).send(buffer);

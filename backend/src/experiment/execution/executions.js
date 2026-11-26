@@ -1,6 +1,12 @@
 import {randomUUID} from 'node:crypto';
 import {assert,transaction} from '../../research/shared/errors.js';
 
+// Só execuções concluídas entram nas tabelas, a menos que sejam pedidas expressamente.
+async function choose(pool,belongs,projectId,ids) {
+  const chosen=ids?.length ? ids : (await pool.query("SELECT id FROM experiment.executions WHERE project_id=$1 AND status='completed' ORDER BY queue_position",[projectId])).rows.map(row=>row.id);
+  for(const id of chosen)await belongs(projectId,id);
+  return chosen;
+}
 export function createExecutionService({pool,settings,queue,report}) {
   const belongs=async(projectId,id)=>{
     const row=(await pool.query('SELECT id FROM experiment.executions WHERE id=$1 AND project_id=$2',[id,projectId])).rows[0];
@@ -41,11 +47,7 @@ export function createExecutionService({pool,settings,queue,report}) {
       });
     },
     async retry(projectId,id){await belongs(projectId,id);assert(await queue.retry(id),'Só uma execução com falha pode ser retomada.',409);return {resumed:true};},
-    // Só execuções concluídas entram nas tabelas, a menos que uma seja pedida expressamente.
-    async table(projectId,name,ids) {
-      const chosen=ids?.length ? ids : (await pool.query("SELECT id FROM experiment.executions WHERE project_id=$1 AND status='completed' ORDER BY queue_position",[projectId])).rows.map(row=>row.id);
-      for(const id of chosen)await belongs(projectId,id);
-      return report.csv(name,chosen);
-    },
+    async table(projectId,name,ids){return report.csv(name,await choose(pool,belongs,projectId,ids));},
+    async workbook(projectId,ids){return report.workbook(await choose(pool,belongs,projectId,ids));},
   };
 }
