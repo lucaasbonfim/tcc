@@ -40,9 +40,12 @@ export function createQueue({pool,run,pauses,now=()=>Date.now()}) {
       const updated=await pool.query("UPDATE experiment.executions SET status='running',status_reason=NULL,finished_at=NULL WHERE id=$1 AND status='failed' RETURNING id",[id]);
       return updated.rows.length===1;
     },
+    // Uma execução com falha também pode ser cancelada, para ser refeita do início; o motivo da falha é mantido.
     async cancel(id) {
       const updated=await pool.query(`WITH closed AS (UPDATE experiment.execution_pauses SET finished_at=now() WHERE execution_id=$1 AND finished_at IS NULL)
-        UPDATE experiment.executions SET status='cancelled',status_reason='Cancelada pelo pesquisador.',resume_after=NULL,finished_at=now() WHERE id=$1 AND status IN ('pending','running','paused') RETURNING id`,[id]);
+        UPDATE experiment.executions SET status='cancelled',resume_after=NULL,finished_at=CASE WHEN status='failed' THEN finished_at ELSE now() END,
+          status_reason=CASE WHEN status='failed' THEN concat('Cancelada pelo pesquisador depois da falha: ',status_reason) ELSE 'Cancelada pelo pesquisador.' END
+        WHERE id=$1 AND status IN ('pending','running','paused','failed') RETURNING id`,[id]);
       return updated.rows.length===1;
     },
   };

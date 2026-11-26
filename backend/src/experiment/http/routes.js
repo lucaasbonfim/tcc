@@ -38,6 +38,7 @@ export function createExperimentRouter({segmentSets,executions,references,judgem
   });
   router.get('/projects/:projectId/executions/:executionId',handler(({params})=>executions.detail(params.projectId,params.executionId)));
   router.post('/projects/:projectId/executions/:executionId/cancel',handler(({params})=>executions.cancel(params.projectId,params.executionId)));
+  router.post('/projects/:projectId/executions/:executionId/redo',async({params},response)=>response.status(201).json({data:await executions.redo(params.projectId,params.executionId)}));
   router.post('/projects/:projectId/executions/:executionId/retry',handler(({params})=>executions.retry(params.projectId,params.executionId)));
   router.get('/projects/:projectId/executions/:executionId/export.json',async({params},response)=>{
     const data=await executions.detail(params.projectId,params.executionId);

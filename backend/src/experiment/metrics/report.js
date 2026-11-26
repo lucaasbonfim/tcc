@@ -13,7 +13,7 @@ export const table=rows=>{
 export function createReport({pool}) {
   const rows=async(sql,id)=>(await pool.query(sql,[id])).rows;
   async function data(executionId) {
-    const execution=(await rows(`SELECT e.*,p.name AS project_name,v.commit_sha,s.version AS segment_set_version,s.content_sha256 AS segment_set_sha256 FROM experiment.executions e
+    const execution=(await rows(`SELECT e.*,(SELECT r.id FROM experiment.executions r WHERE r.replaces_execution_id=e.id) AS replaced_by,p.name AS project_name,v.commit_sha,s.version AS segment_set_version,s.content_sha256 AS segment_set_sha256 FROM experiment.executions e
       JOIN research.projects p ON p.id=e.project_id JOIN research.code_versions v ON v.id=e.code_version_id JOIN experiment.segment_sets s ON s.id=e.segment_set_id WHERE e.id=$1`,executionId))[0];
     assert(execution,'Execução não encontrada.',404);
     const [steps,pauses,calls,findings,doubts,rules,cases,versions,tests,reviews,runs,verdicts,returns,retrievals]=await Promise.all([

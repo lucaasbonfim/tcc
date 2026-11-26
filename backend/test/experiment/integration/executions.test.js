@@ -53,3 +53,16 @@ test('cancela e retoma somente quando o estado permite',options,()=>withApi(asyn
   await pool.query("UPDATE experiment.executions SET status='failed' WHERE id=$1",[execution.id]);
   assert.equal((await call(`/executions/${execution.id}/retry`,'POST')).status,200);
 }));
+
+test('refaz invalidada ou cancelada com o mesmo número, uma vez só',options,()=>withApi(async({execution,call,json,pool})=>{
+  assert.equal((await call(`/executions/${execution.id}/redo`,'POST')).status,409);
+  await pool.query("UPDATE experiment.executions SET status='failed',status_reason='Executor parou.' WHERE id=$1",[execution.id]);
+  assert.equal((await call(`/executions/${execution.id}/cancel`,'POST')).status,200);
+  const cancelled=(await pool.query('SELECT status,status_reason FROM experiment.executions WHERE id=$1',[execution.id])).rows[0];
+  assert.deepEqual([cancelled.status,cancelled.status_reason],['cancelled','Cancelada pelo pesquisador depois da falha: Executor parou.']);
+  const redone=await json(`/executions/${execution.id}/redo`,'POST');
+  assert.deepEqual([redone.repetition,redone.configuration,redone.settings_sha256,redone.replaces_execution_id],[execution.repetition,execution.configuration,execution.settings_sha256,execution.id]);
+  assert.equal((await call(`/executions/${execution.id}/redo`,'POST')).status,409);
+  const listed=await json('/executions'),original=listed.find(item=>item.id===execution.id);
+  assert.equal(original.replaced_by,redone.id);assert.equal(listed.find(item=>item.id===redone.id).status,'pending');
+}));

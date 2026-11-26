@@ -31,7 +31,7 @@ export default function ExperimentExecutionsPage() {
       {!list.length ? <p className="muted">Nenhuma execução criada.</p> : <div className="table-scroll"><table>
         <thead><tr><th>Configuração</th><th>Sistema</th><th>Repetição</th><th>Estado</th><th>Casos</th><th>Último passo</th><th>Criada em</th><th><span className="sr-only">Ação</span></th></tr></thead>
         <tbody>{list.map(item=><tr key={item.id}><td><Link to={`/admin/projects/${projectId}/executions/${item.id}`}>{CONFIGURATION_LABELS[item.configuration]}</Link></td><td>{SYSTEM_LABELS[item.system_version]}</td><td>{item.repetition}</td>
-          <td><ResearchStatus status={item.status}/>{item.status==='paused' && item.resume_after && <small>Retorna em {date(item.resume_after)}</small>}</td>
+          <td><ResearchStatus status={item.status}/>{item.status==='paused' && item.resume_after && <small>Retorna em {date(item.resume_after)}</small>}{item.replaced_by && <small>Refeita</small>}{item.replaces_execution_id && <small>Refaz uma anterior</small>}</td>
           <td>{number(item.finished_cases)} de {number(item.cases)}</td><td>{item.last_step ? <code>{item.last_step}</code> : '—'}</td><td>{date(item.created_at)}</td>
           <td><Link to={`/admin/projects/${projectId}/executions/${item.id}`}>Abrir</Link></td></tr>)}</tbody></table></div>}
     </Card>

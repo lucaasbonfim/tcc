@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Link,useParams,useSearchParams} from 'react-router-dom';
+import {Link,useNavigate,useParams,useSearchParams} from 'react-router-dom';
 import {useResearch} from '../hooks/useResearch';
 import {experiment} from '../services/experiment.service';
 import {date} from '../utils/research';
@@ -52,7 +52,7 @@ function Cases({data,selected,onSelect}) {
 export default function ExperimentExecutionPage() {
   const {projectId,executionId}=useParams(),path=`/projects/${projectId}/executions/${executionId}`;
   const {data,error,loading,reload}=useResearch(path,value=>isOpen(value.execution.status),experiment);
-  const [params,setParams]=useSearchParams(),[busy,setBusy]=useState(false),[actionError,setActionError]=useState(''),[confirming,setConfirming]=useState(false);
+  const navigate=useNavigate(),[params,setParams]=useSearchParams(),[busy,setBusy]=useState(false),[actionError,setActionError]=useState(''),[confirming,setConfirming]=useState(false);
   const view=VIEWS.some(([key])=>key===params.get('view')) ? params.get('view') : 'overview';
   async function act(work) {
     setBusy(true);setActionError('');
@@ -69,10 +69,14 @@ export default function ExperimentExecutionPage() {
     <ErrorMessage>{actionError || error}</ErrorMessage>
     {execution.status_reason && <p className="notice compact">{execution.status_reason}</p>}
     {execution.status==='paused' && execution.resume_after && <p className="notice compact">Retorno previsto para {date(execution.resume_after)}.</p>}
+    {execution.replaces_execution_id && <p className="notice compact">Esta execução refaz <Link to={`/admin/projects/${projectId}/executions/${execution.replaces_execution_id}`}>outra, com o mesmo número de repetição</Link>.</p>}
+    {execution.replaced_by && <p className="notice compact">Esta execução foi refeita <Link to={`/admin/projects/${projectId}/executions/${execution.replaced_by}`}>com o mesmo número de repetição</Link> e não entra nas tabelas.</p>}
     <div className="inline-actions">
       <Button variant="secondary" disabled={busy} onClick={()=>act(()=>experiment.download(`${path}/export.json`,`execucao-${executionId}.json`))}>Exportar registros</Button>
       {execution.status==='failed' && <Button disabled={busy} onClick={()=>act(()=>experiment.post(`${path}/retry`))}>Retomar do último passo</Button>}
-      {isOpen(execution.status) && (confirming ? <><span>Uma execução cancelada não pode ser retomada.</span><Button disabled={busy} onClick={()=>act(()=>experiment.post(`${path}/cancel`))}>Confirmar cancelamento</Button><Button variant="secondary" disabled={busy} onClick={()=>setConfirming(false)}>Voltar</Button></>
+      {['invalidated','cancelled'].includes(execution.status) && !execution.replaced_by && <Button disabled={busy}
+        onClick={()=>act(async()=>{const created=await experiment.post(`${path}/redo`);navigate(`/admin/projects/${projectId}/executions/${created.id}`);})}>Refazer com o mesmo número</Button>}
+      {(isOpen(execution.status) || execution.status==='failed') && (confirming ? <><span>Uma execução cancelada não pode ser retomada, só refeita do início.</span><Button disabled={busy} onClick={()=>act(()=>experiment.post(`${path}/cancel`))}>Confirmar cancelamento</Button><Button variant="secondary" disabled={busy} onClick={()=>setConfirming(false)}>Voltar</Button></>
         : <Button variant="secondary" disabled={busy} onClick={()=>setConfirming(true)}>Cancelar execução</Button>)}
     </div>
     <nav className="result-tabs" aria-label="Partes da execução">{VIEWS.map(([key,label])=><button type="button" key={key} className={view===key ? 'selected' : ''} aria-current={view===key ? 'page' : undefined} onClick={()=>setParams({view:key})}>{label}</button>)}</nav>
