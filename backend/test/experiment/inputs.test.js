@@ -42,10 +42,13 @@ test('código, testes e registros viram arquivos com origem identificada',()=>{
   assert.ok(inputs.testFiles([{case_code:'C',code}])[0].content.includes('SEGREDO'));
   const reviewed=inputs.testFiles([{case_code:'C',code}],{forEvaluator:true})[0].content;
   assert.ok(!reviewed.includes('SEGREDO') && reviewed.includes('String url = "http://x";'));
-  const [record]=inputs.executionFiles([{case_code:'PROJ-R01-C01',result:{status:'executed',compilation:{exit_code:0,stdout:'',stderr:'a'.repeat(20000)},
+  const stderr=Array.from({length:3000},(_,index)=>`linha ${index}`).join('\n');
+  const [record,...parts]=inputs.executionFiles([{case_code:'PROJ-R01-C01',result:{status:'executed',compilation:{exit_code:0,stdout:'',stderr},
     execution:{exit_code:0,timed_out:false,stderr:''},tests:[{test_name:'t()',status:'failed',observed:'expected: 1\nwas: 2'}],stdout:'ok',stderr:'',image_id:'IDENTIDADE',isolation:{}}}]);
   const content=JSON.parse(record.content);
-  assert.deepEqual(content.execucao.testes[0].observado,['expected: 1','was: 2']);assert.match(content.compilacao.mensagens[0],/reduzido/);assert.ok(!record.content.includes('IDENTIDADE'));
+  assert.deepEqual(content.execucao.testes[0].observado,['expected: 1','was: 2']);assert.deepEqual(content.compilacao.mensagens,{linhas:3000,arquivos:[1,2,3].map(part=>`registros/PROJ_R01_C01_Test-compilacao-0${part}.log`)});
+  assert.deepEqual(parts.map(part=>part.path),content.compilacao.mensagens.arquivos);assert.equal(parts.map(part=>part.content).join(''),`${stderr}\n`);
+  assert.equal(parts[0].content.split('\n').length,1201);assert.deepEqual(content.execucao.saida,['ok']);assert.ok(!record.content.includes('IDENTIDADE'));
   assert.equal(JSON.parse(inputs.executionFiles([{case_code:'C',result:{status:'compilation_error',compilation:{exit_code:1,stdout:'',stderr:'erro'},execution:null,tests:[]}}])[0].content).execucao,null);
 });
 

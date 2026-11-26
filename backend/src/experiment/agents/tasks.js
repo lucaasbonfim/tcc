@@ -4,7 +4,7 @@ import * as inputs from './inputs.js';
 export const TASK_LIMITS=Object.freeze({maxTurns:60,timeoutMs:1800000});
 // Arquivos que são novos para a sessão nas duas configurações. Exigir a releitura do que o agente central já
 // leu ou produziu recusaria as saídas dele, e não as dos agentes separados. A consulta aos demais fica registrada.
-const REQUIRED=Object.freeze({analise:/^segmentos/,casos:/^regras/,testes:/^casos/,correcao:/^pedidos/,revisao:null,avaliacao:/^registros\//,devolucao:/^pedidos/});
+const REQUIRED=Object.freeze({analise:/^segmentos/,casos:/^regras/,testes:/^casos/,correcao:/^pedidos/,revisao:null,avaliacao:/^registros\/.*\.json$/,devolucao:/^pedidos/});
 const codes=cases=>cases.map(item=>item.code),ids=segments=>segments.map(segment=>segment.internal_id);
 
 // Cada tarefa prepara somente o que o agente pode ver, pede a saída no esquema e confere o resultado.

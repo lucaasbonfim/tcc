@@ -51,12 +51,25 @@ export function codeFiles(units) {
 export const testFiles=(tests,{forEvaluator=false}={})=>tests.map(test=>({path:`testes/${testClassName(test.case_code)}.java`,
   content:`${wrapLines(forEvaluator ? maskJava(test.code,{literals:false}).replace(/[ \t]+$/gm,'') : test.code)}\n`}));
 
-const tail=(text,limit=12000)=>text.length<=limit ? text : `[registro reduzido às últimas ${limit} posições]\n${text.slice(-limit)}`;
+// Registros longos não são cortados: seguem em arquivos à parte, de até MAX_LINES linhas, indicados no registro do teste.
+const INLINE_LINES=200;
+function logField(base,name,text) {
+  const lines=wrapLines(text).split('\n');
+  if(lines.length<=INLINE_LINES)return {value:lines,files:[]};
+  const files=[];
+  for(let start=0;start<lines.length;start+=MAX_LINES)files.push({path:`${base}-${name}-${String(files.length+1).padStart(2,'0')}.log`,content:`${lines.slice(start,start+MAX_LINES).join('\n')}\n`});
+  return {value:{linhas:lines.length,arquivos:files.map(file=>file.path)},files};
+}
 // Registros do executor, sem a identificação da configuração que produziu o teste.
-export const executionFiles=executions=>executions.map(({case_code,result})=>({path:`registros/${testClassName(case_code)}.json`,content:json({codigo_caso:case_code,situacao:result.status,
-  compilacao:result.compilation && {codigo_de_saida:result.compilation.exit_code,mensagens:tail(`${result.compilation.stdout}${result.compilation.stderr}`).split('\n')},
-  execucao:result.execution && {codigo_de_saida:result.execution.exit_code,tempo_esgotado:result.execution.timed_out,testes:result.tests.map(test=>({nome:test.test_name,resultado:test.status,observado:test.observed.split('\n')})),
-    saida:tail(result.stdout ?? '').split('\n'),erros:tail(`${result.stderr ?? ''}${result.execution.stderr ?? ''}`).split('\n')}})}));
+export const executionFiles=executions=>executions.flatMap(({case_code,result})=>{
+  const base=`registros/${testClassName(case_code)}`,parts=[];
+  const log=(name,text)=>{const field=logField(base,name,text);parts.push(...field.files);return field.value;};
+  const record={codigo_caso:case_code,situacao:result.status,
+    compilacao:result.compilation && {codigo_de_saida:result.compilation.exit_code,mensagens:log('compilacao',`${result.compilation.stdout}${result.compilation.stderr}`)},
+    execucao:result.execution && {codigo_de_saida:result.execution.exit_code,tempo_esgotado:result.execution.timed_out,testes:result.tests.map(test=>({nome:test.test_name,resultado:test.status,observado:test.observed.split('\n')})),
+      saida:log('saida',result.stdout ?? ''),erros:log('erros',`${result.stderr ?? ''}${result.execution.stderr ?? ''}`)}};
+  return [{path:`${base}.json`,content:json(record)},...parts];
+});
 
 export const requestFile=requests=>({path:'pedidos.json',content:json(requests)});
 
