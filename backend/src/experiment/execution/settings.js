@@ -42,8 +42,9 @@ export function createExecutionSettings({pool,environment}) {
         assert(set.status==='frozen','Congele o conjunto de segmentos antes de executar.',409);
         const version=(await db.query('SELECT id FROM research.code_versions WHERE id=$1 AND project_id=$2',[input.code_version_id,set.project_id])).rows[0];
         assert(version,'Versão do código não pertence ao projeto.',422);
+        // Nas repetições pares a ordem se inverte, para que nenhuma configuração rode sempre antes da outra.
         const created=[];
-        for(let repetition=1;repetition<=repetitions;repetition++)for(const configuration of configurations)
+        for(let repetition=1;repetition<=repetitions;repetition++)for(const configuration of repetition%2===1 ? configurations : [...configurations].reverse())
           created.push((await db.query(`INSERT INTO experiment.executions(id,project_id,code_version_id,segment_set_id,configuration,system_version,repetition,settings,settings_sha256)
             VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,[randomUUID(),set.project_id,version.id,set.id,configuration,input.system_version,repetition,settings,hash])).rows[0]);
         return created;

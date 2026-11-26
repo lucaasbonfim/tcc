@@ -6,7 +6,7 @@ export function createQueue({pool,run,pauses,now=()=>Date.now()}) {
   // Próxima execução: primeiro a que já começou, inclusive pausada cujo prazo passou.
   async function next() {
     const row=(await pool.query(`SELECT id,status,resume_after FROM experiment.executions WHERE status IN ('running','paused','pending')
-      ORDER BY CASE status WHEN 'pending' THEN 1 ELSE 0 END,created_at,repetition,configuration LIMIT 1`)).rows[0];
+      ORDER BY CASE status WHEN 'pending' THEN 1 ELSE 0 END,queue_position LIMIT 1`)).rows[0];
     if(!row)return null;
     if(row.status==='paused') {
       if(row.resume_after && Date.parse(row.resume_after)>now())return null;

@@ -11,8 +11,10 @@ const input=(execution,extra={})=>({code_version_id:execution.code_version_id,se
 test('cria as repetições das duas configurações com a mesma configuração congelada',options,()=>withExperiment(async context=>{
   const fixture=await createExecutionFixture(context),settings=createExecutionSettings({pool:context.pool,environment:environmentOf()});
   const created=await settings.create(input(fixture));
-  assert.deepEqual(created.map(row=>[row.repetition,row.configuration]),[[1,'centralized'],[1,'multi_agent'],[2,'centralized'],[2,'multi_agent']]);
+  assert.deepEqual(created.map(row=>[row.repetition,row.configuration]),[[1,'centralized'],[1,'multi_agent'],[2,'multi_agent'],[2,'centralized']]);
   assert.equal(new Set(created.map(row=>row.settings_sha256)).size,1);
+  // A fila segue a ordem de criação, que alterna a configuração que começa cada repetição.
+  const positions=created.map(row=>Number(row.queue_position));assert.deepEqual(positions,[...positions].sort((a,b)=>a-b));
   assert.equal(created[0].settings.model,'claude-sonnet-5-5');assert.ok(created[0].settings.instructions.central && created[0].settings.schemas.CASES_SCHEMA);
   assert.equal(created[0].settings.application.commit,'c'.repeat(40));assert.match(created[0].settings.instruction_files['tarefa-casos.md'],/^[a-f0-9]{64}$/);
   await settings.verify(created[0]);
