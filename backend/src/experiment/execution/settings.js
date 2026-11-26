@@ -28,6 +28,11 @@ export function buildSettings(input,environment) {
     executor_limits:input.executor_limits ?? null,application,instructions:instructionsManifest(),instruction_files:instructionFiles(),schemas:schemasManifest()};
 }
 
+// Ordem das configurações numa repetição. A configuração que começa alterna entre os projetos e, dentro de um
+// projeto, entre as repetições, para que nenhuma rode sempre antes da outra. Com uma execução por projeto, só a
+// alternância entre projetos tem efeito.
+export const orderFor=(configurations,repetition,project)=>(repetition+project)%2===1 ? configurations : [...configurations].reverse();
+
 export function createExecutionSettings({pool,environment}) {
   return {
     // Cria as repetições das configurações pedidas, com a mesma configuração congelada.
@@ -46,9 +51,11 @@ export function createExecutionSettings({pool,environment}) {
         await db.query('SELECT 1 FROM research.projects WHERE id=$1 FOR UPDATE',[set.project_id]);
         const last=(await db.query(`SELECT COALESCE(max(repetition),0) AS n FROM experiment.executions WHERE project_id=$1 AND segment_set_id=$2 AND code_version_id=$3
           AND settings_sha256=$4`,[set.project_id,set.id,version.id,hash])).rows[0].n;
-        // Nas repetições pares a ordem se inverte, para que nenhuma configuração rode sempre antes da outra.
+        // Posição do projeto na sequência em que os projetos começaram a ser executados.
+        const project=(await db.query(`SELECT count(DISTINCT o.project_id)::int AS n FROM experiment.executions o WHERE o.project_id<>$1
+          AND o.queue_position<COALESCE((SELECT min(queue_position) FROM experiment.executions WHERE project_id=$1),9223372036854775807)`,[set.project_id])).rows[0].n;
         const created=[];
-        for(let repetition=last+1;repetition<=last+repetitions;repetition++)for(const configuration of repetition%2===1 ? configurations : [...configurations].reverse())
+        for(let repetition=last+1;repetition<=last+repetitions;repetition++)for(const configuration of orderFor(configurations,repetition,project))
           created.push((await db.query(`INSERT INTO experiment.executions(id,project_id,code_version_id,segment_set_id,configuration,repetition,settings,settings_sha256)
             VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,[randomUUID(),set.project_id,version.id,set.id,configuration,repetition,settings,hash])).rows[0]);
         return created;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createExecutionFixture,databaseUrl,withExperiment} from '../../../test-support/experiment-database.js';
-import {createExecutionSettings} from '../../../src/experiment/execution/settings.js';
+import {createExecutionSettings,orderFor} from '../../../src/experiment/execution/settings.js';
 
 const options={skip:!databaseUrl};
 export const environmentOf=(overrides={})=>async()=>({claudeCodeVersion:'2.1.330',application:{commit:'c'.repeat(40),modified:false},embedding:{model:'sintetico',digest:'digest-1'},...overrides});
@@ -27,6 +27,13 @@ test('cria as repetições das duas configurações com a mesma configuração c
   await duplicate();
   await assert.rejects(createExecutionSettings({pool:context.pool,environment:environmentOf({application:null})}).create(input(fixture)),/Commit da aplicação/);
 }));
+
+test('a configuração que começa alterna entre projetos e entre repetições',()=>{
+  const both=['centralized','multi_agent'],first=(repetition,project)=>orderFor(both,repetition,project)[0];
+  assert.deepEqual([first(1,0),first(1,1),first(1,2),first(1,3)],['centralized','multi_agent','centralized','multi_agent']);
+  assert.deepEqual([first(1,1),first(2,1)],['multi_agent','centralized']);
+  assert.deepEqual(orderFor(['multi_agent'],2,0),['multi_agent']);
+});
 
 test('ambiente diferente do congelado impede o início',options,()=>withExperiment(async context=>{
   const fixture=await createExecutionFixture(context),[execution]=await createExecutionSettings({pool:context.pool,environment:environmentOf()}).create(input(fixture));
