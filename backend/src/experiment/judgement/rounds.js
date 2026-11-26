@@ -61,7 +61,9 @@ export function createJudgementService({pool,store}) {
     const {round,kind,items,judgements,consolidations}=data;
     const missing=round.judges.filter(judge=>!judgements.some(value=>value.judge===judge)),complete=missing.length===0;
     // A concordância usa os julgamentos individuais, anteriores à discussão.
-    const measures=complete ? Object.fromEntries(kind.agreement.map(field=>[field,agreement(items.map(item=>answersOf(data,item).map(value=>kind.neutral.includes(value?.[kind.primary]) ? null : value?.[field] ?? null)))])) : null;
+    // As categorias do AC1 são as opções da pergunta, sem as que valem como item não julgado.
+    const categories=field=>kind.columns().find(column=>column.key===field).options.filter(option=>!kind.neutral.includes(option));
+    const measures=complete ? Object.fromEntries(kind.agreement.map(field=>[field,agreement(items.map(item=>answersOf(data,item).map(value=>kind.neutral.includes(value?.[kind.primary]) ? null : value?.[field] ?? null)),categories(field))])) : null;
     const open=complete ? items.filter(item=>!decided(data,item) && !consolidations.some(value=>value.item_id===item.id)) : [];
     return {id:round.id,name:round.name,kind:round.kind,judges:round.judges,parameters:round.parameters,created_at:round.created_at,items:items.length,missing_judges:missing,agreement:measures,to_discuss:open.length,consolidated:consolidations.length,finished:complete && open.length===0};
   }

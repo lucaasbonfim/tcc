@@ -44,8 +44,8 @@ export default function ExperimentRound({projectId,round,busy,act}) {
     <Card><div className="section-heading"><div><h2>{round.name}</h2><p>{ROUND_LABELS[round.kind]}</p></div><span>{number(round.items)} itens</span></div>
       {round.judges.map(judge=><Judge key={judge} judge={judge} pending={round.missing_judges.includes(judge)} base={base} busy={busy} act={act}/>)}</Card>
     {complete && <Card><div className="section-heading"><div><h2>Concordância</h2><p>Calculada sobre as respostas individuais, antes da discussão.</p></div></div>
-      <div className="table-scroll"><table><thead><tr><th>Pergunta</th><th>Itens comparados</th><th>Iguais</th><th>Não comparados</th><th>Percentual</th><th>Alfa de Krippendorff</th></tr></thead>
-        <tbody>{Object.entries(round.agreement).map(([field,value])=><tr key={field}><td>{QUESTION_LABELS[field]}</td><td>{number(value.compared)}</td><td>{number(value.agreed)}</td><td>{number(value.not_compared)}</td><td>{percent(value.percent)}</td><td>{decimal(value.alpha)}</td></tr>)}</tbody></table></div></Card>}
+      <div className="table-scroll"><table><thead><tr><th>Pergunta</th><th>Itens comparados</th><th>Iguais</th><th>Não comparados</th><th>Percentual</th><th>AC1 de Gwet</th></tr></thead>
+        <tbody>{Object.entries(round.agreement).map(([field,value])=><tr key={field}><td>{QUESTION_LABELS[field]}</td><td>{number(value.compared)}</td><td>{number(value.agreed)}</td><td>{number(value.not_compared)}</td><td>{percent(value.percent)}</td><td>{decimal(value.ac1)}</td></tr>)}</tbody></table></div></Card>}
     {complete && <Discussion base={base} busy={busy} act={act}/>}
     {complete && <Card><div className="section-heading"><div><h2>Resultado</h2><p>O arquivo revela a configuração e a execução de cada item.</p></div></div>
       {round.finished ? <Button disabled={busy} onClick={()=>act(()=>experiment.download(`${base}/results.csv`,`julgamento-${round.kind}.csv`))}>Exportar resultado</Button> : <p className="muted">Faltam {round.to_discuss} decisões para encerrar a rodada.</p>}</Card>}
