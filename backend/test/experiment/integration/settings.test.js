@@ -18,6 +18,13 @@ test('cria as repetições das duas configurações com a mesma configuração c
   assert.equal(created[0].settings.model,'claude-sonnet-5-5');assert.ok(created[0].settings.instructions.central && created[0].settings.schemas.CASES_SCHEMA);
   assert.equal(created[0].settings.application.commit,'c'.repeat(40));assert.match(created[0].settings.instruction_files['tarefa-casos.md'],/^[a-f0-9]{64}$/);
   await settings.verify(created[0]);
+  // Pedir mais repetições continua a numeração; o banco recusa um número repetido.
+  assert.deepEqual((await settings.create(input(fixture,{repetitions:1,configurations:['multi_agent']}))).map(row=>row.repetition),[3]);
+  const [first]=created,copy=['project_id','code_version_id','segment_set_id','configuration','system_version','repetition','settings','settings_sha256'];
+  const duplicate=()=>context.pool.query(`INSERT INTO experiment.executions(id,${copy.join(',')}) SELECT gen_random_uuid(),${copy.join(',')} FROM experiment.executions WHERE id=$1`,[first.id]);
+  await assert.rejects(duplicate(),error=>error.code==='23505');
+  await context.pool.query("UPDATE experiment.executions SET status='invalidated' WHERE id=$1",[first.id]);
+  await duplicate();
   await assert.rejects(createExecutionSettings({pool:context.pool,environment:environmentOf({application:null})}).create(input(fixture)),/Commit da aplicação/);
 }));
 
