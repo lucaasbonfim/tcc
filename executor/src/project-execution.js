@@ -33,8 +33,9 @@ export async function executeProjectTest(input,{runDocker=dockerCommand,signal}=
     const creation=await runDocker(containerArguments(name,request.image_id,'/opt/research/run-project.mjs',request.limits),{signal});
     ensure(creation.code===0 && !creation.terminated,`Container creation failed: ${(creation.stderr ?? '').slice(0,500)}`);created=true;
     const result=await runDocker(['start','-a','-i',name],{input:`${JSON.stringify(request)}\n`,timeout:request.limits.timeout_ms,signal,maxBytes:request.limits.output_bytes});
-    if(result.terminated)report=interrupted(signal?.aborted ? 'cancelled' : 'timeout',{stdout:result.stdout.slice(0,100000),stderr:result.stderr.slice(0,100000)});
-    else if(result.code!==0)report=interrupted(result.code===137 ? 'resource_limit' : 'infrastructure_error',{stderr:result.stderr.slice(0,100000)});
+    // Os registros só são limitados pela saída do contêiner; quem passa dela atingiu um limite de recursos, não o tempo.
+    if(result.terminated)report=interrupted(signal?.aborted ? 'cancelled' : result.overflow ? 'resource_limit' : 'timeout',{stdout:result.stdout,stderr:result.stderr});
+    else if(result.code!==0)report=interrupted(result.code===137 ? 'resource_limit' : 'infrastructure_error',{stderr:result.stderr});
     else report=validateReport(JSON.parse(result.stdout),request);
   }catch(error) {
     report=interrupted(signal?.aborted ? 'cancelled' : 'infrastructure_error',{stderr:String(error.message).slice(0,2000)});

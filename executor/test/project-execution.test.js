@@ -29,7 +29,7 @@ test('executa um teste em contêiner próprio e o remove ao final',async()=>{
 });
 
 test('interrupções não viram resultado e sempre removem o contêiner',async()=>{
-  const cases=[[{terminated:true,code:null},'timeout'],[{code:137},'resource_limit'],[{code:1,stderr:'x'},'infrastructure_error'],[{stdout:'não é json'},'infrastructure_error']];
+  const cases=[[{terminated:true,code:null},'timeout'],[{terminated:true,overflow:true,code:null},'resource_limit'],[{code:137},'resource_limit'],[{code:1,stderr:'x'},'infrastructure_error'],[{stdout:'não é json'},'infrastructure_error']];
   for(const [outcome,status] of cases) {
     const {runDocker,calls}=fakeDocker(outcome),result=await executeProjectTest(request,{runDocker});
     assert.equal(result.status,status);assert.deepEqual(result.tests,[]);assert.equal(calls.at(-1).args[0],'rm');

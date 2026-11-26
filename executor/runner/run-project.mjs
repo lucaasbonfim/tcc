@@ -4,8 +4,7 @@ import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {dirname} from 'node:path';
 
-const MEBIBYTE=1048576,MAX_LOG=100000;
-const clip=value=>(value ?? '').slice(0,MAX_LOG);
+const MEBIBYTE=1048576;
 const cgroup=name=>{try{return readFileSync(`/sys/fs/cgroup/${name}`,'utf8').trim();}catch{return null;}};
 
 async function readRequest() {
@@ -58,10 +57,10 @@ const project='/opt/project/classes:/opt/project/dependencies/*',libraries='/opt
 function execute(argv) {
   const begin=Date.now(),remaining=deadline-begin;
   if(remaining<=0)return {argv,exit_code:null,timed_out:true,duration_ms:0,stdout:'',stderr:''};
-  const result=spawnSync(argv[0],argv.slice(1),{encoding:'utf8',cwd:'/work',timeout:remaining,killSignal:'SIGKILL',maxBuffer:4*MEBIBYTE,
+  const result=spawnSync(argv[0],argv.slice(1),{encoding:'utf8',cwd:'/work',timeout:remaining,killSignal:'SIGKILL',maxBuffer:limits.output_bytes,
     env:{PATH:process.env.PATH,HOME:'/work',LANG:'C.UTF-8'}});
-  return {argv,exit_code:result.status,timed_out:result.error?.code==='ETIMEDOUT',signal:result.signal ?? null,duration_ms:Date.now()-begin,
-    stdout:clip(result.stdout),stderr:clip(result.stderr)};
+  return {argv,exit_code:result.status,timed_out:result.error?.code==='ETIMEDOUT',overflow:result.error?.code==='ENOBUFS',signal:result.signal ?? null,duration_ms:Date.now()-begin,
+    stdout:result.stdout ?? '',stderr:result.stderr ?? ''};
 }
 
 const compilation=execute(['javac',`-J${heap}`,'-proc:none','-encoding','UTF-8','-cp',`${libraries}:${project}`,'-d',classes,path]);
@@ -69,20 +68,20 @@ let status,execution=null,tests=[],captured={stdout:'',stderr:''};
 if(compilation.timed_out)status='timeout';
 else if(compilation.exit_code!==0)status='compilation_error';
 else {
-  execution=execute(['java',heap,'-Djava.awt.headless=true','-Djava.io.tmpdir=/tmp',`-javaagent:/opt/project/libraries/${agent}`,
+  execution=execute(['java',heap,'-Djava.awt.headless=true',`-Dresearch.output_bytes=${limits.output_bytes}`,'-Djava.io.tmpdir=/tmp',`-javaagent:/opt/project/libraries/${agent}`,
     '-cp',`/opt/research/classes:${libraries}:${classes}:${project}`,'ResearchJUnitRunner',test.class_name]);
   if(execution.timed_out)status='timeout';
   else {
     try {
       const report=JSON.parse(execution.stdout);
       if(execution.exit_code!==0 || !Array.isArray(report.tests) || report.tests.length===0)throw new Error('Invalid report');
-      tests=report.tests;captured={stdout:clip(report.stdout),stderr:clip(report.stderr)};
-      status=tests.some(item=>item.status!=='inconclusive') ? 'executed' : 'no_tests';
+      tests=report.tests;captured={stdout:report.stdout ?? '',stderr:report.stderr ?? ''};
+      status=report.overflow===true ? 'resource_limit' : tests.some(item=>item.status!=='inconclusive') ? 'executed' : 'no_tests';
     }catch{status=execution.signal ? 'resource_limit' : 'invalid_report';}
   }
 }
 const events=Object.fromEntries((cgroup('memory.events') ?? '').split('\n').filter(Boolean).map(line=>line.split(' ')));
-if(Number(events.oom_kill)>0)status='resource_limit';
+if(Number(events.oom_kill)>0 || compilation.overflow || execution?.overflow)status='resource_limit';
 process.stdout.write(JSON.stringify({protocol_version:2,job_id:request.job_id,status,isolation:checks,
   started_at:new Date(started).toISOString(),finished_at:new Date().toISOString(),duration_ms:Date.now()-started,
   compilation,execution:execution && {...execution,stdout:''},tests,...captured,

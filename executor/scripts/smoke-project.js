@@ -35,6 +35,8 @@ const scenarios=[
   ['sem escrita fora das áreas temporárias',body('assertThrows(java.io.IOException.class,()->java.nio.file.Files.writeString(java.nio.file.Path.of("/opt/project/x"),"x"));'),result=>result.tests[0]?.status==='passed'],
   ['laço infinito interrompido',body('while(true){}'),result=>result.status==='timeout',{timeout_ms:12000}],
   ['memória limitada',body('var lista=new java.util.ArrayList<byte[]>(); while(true) lista.add(new byte[1048576]);'),result=>result.tests[0]?.status==='test_error' || result.status==='resource_limit'],
+  ['registro longo preservado',body('for(int i=0;i<6000;i++) System.out.println("linha "+i+" "+"x".repeat(40));'),result=>result.status==='executed' && result.stdout.includes('linha 5999')],
+  ['saída acima do limite do contêiner',body('for(int i=0;i<60000;i++) System.out.println("linha "+i+" "+"x".repeat(40));'),result=>result.status==='resource_limit'],
 ];
 
 const source=await mkdtemp(join(tmpdir(),'tcc-smoke-project-'));

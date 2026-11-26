@@ -36,7 +36,7 @@ export function docker(args,{input,timeout=10000,signal,maxBytes=LIMITS.output_b
     function collect(which,chunk){bytes+=chunk.length;if(bytes>maxBytes){abort();return;}(which==='stdout' ? stdout : stderr).push(Buffer.from(chunk));}
     child.stdout.on('data',chunk=>collect('stdout',chunk));child.stderr.on('data',chunk=>collect('stderr',chunk));
     child.on('error',error=>{if(!ended){ended=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);reject(error);}});
-    child.on('close',(code,termination)=>{if(!ended){ended=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);resolve({code,stdout:Buffer.concat(stdout).toString('utf8'),stderr:Buffer.concat(stderr).toString('utf8'),terminated:Boolean(termination || signal?.aborted || bytes>maxBytes)});}});
+    child.on('close',(code,termination)=>{if(!ended){ended=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);resolve({code,stdout:Buffer.concat(stdout).toString('utf8'),stderr:Buffer.concat(stderr).toString('utf8'),terminated:Boolean(termination || signal?.aborted || bytes>maxBytes),overflow:bytes>maxBytes});}});
     child.stdin.on('error',()=>{});child.stdin.end(input);
     if(signal?.aborted)abort();
   });
