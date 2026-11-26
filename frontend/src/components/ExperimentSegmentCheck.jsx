@@ -16,7 +16,7 @@ export default function ExperimentSegmentCheck({set,projectId,busy,act}) {
   const run=work=>act(async()=>{await work();reload();return set;});
   if(loading && !data)return null;
   if(!data && !editable)return null;
-  return <Card><div className="section-heading"><div><h2>Conferência por amostra</h2><p>O especialista compara os segmentos sorteados com o documento original, em planilha.</p></div></div>
+  return <Card><div className="section-heading"><div><h2>Conferência por amostra</h2><p>O especialista compara os segmentos sorteados com o documento de requisitos, em planilha.</p></div></div>
     <ErrorMessage>{error}</ErrorMessage>
     {!data && <form className="research-form" onSubmit={event=>{event.preventDefault();run(()=>experiment.post(base,{sample:Number(sample)}));}}>
       <label>Tamanho da amostra (de {set.segments.length})<input type="number" required min={1} max={set.segments.length} disabled={busy} value={sample} onChange={event=>setSample(event.target.value)}/></label>

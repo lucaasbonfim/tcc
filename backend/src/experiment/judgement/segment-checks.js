@@ -21,7 +21,7 @@ export function createSegmentCheckService({pool,store,random}) {
   async function spec({set,check}) {
     assert(check,'Sorteie a amostra primeiro.',404);
     const segments=(await pool.query('SELECT internal_id,original_id,kind,pages,literal_text FROM experiment.segments WHERE set_id=$1 AND internal_id=ANY($2) ORDER BY position',[set.id,check.segments])).rows;
-    return {title:'Conferência da amostra de segmentos',instructions:'Compare cada linha com as páginas indicadas do documento original e responda nas colunas verdes. Erros, omissões e ambiguidades do próprio documento devem ser mantidos e não contam como erro do segmento.',columns,
+    return {title:'Conferência da amostra de segmentos',instructions:'Compare cada linha com as páginas indicadas do documento de requisitos e responda nas colunas verdes. Erros, omissões e ambiguidades do próprio documento devem ser mantidos e não contam como erro do segmento.',columns,
       rows:segments.map(item=>({item:item.internal_id,original:item.original_id,tipo:item.kind,paginas:item.pages.join(', '),texto:item.literal_text})),control:{tipo:'segmentos',conjunto:set.id}};
   }
   const summary=({check})=>check ? {segments:check.segments,population:check.population,created_at:check.created_at,answered_at:check.answered_at,rejected:rejected(check.answers)} : null;
