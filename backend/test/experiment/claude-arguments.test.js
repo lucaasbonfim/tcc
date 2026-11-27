@@ -32,7 +32,7 @@ test('recusa ferramentas que executam comandos e parâmetros inválidos',()=>{
 
 test('ambiente não repassa chaves de API nem a sessão de origem',()=>{
   const env=claudeEnvironment({Path:'C:/bin',USERPROFILE:'C:/Users/x',ANTHROPIC_API_KEY:'segredo',ANTHROPIC_BASE_URL:'x',CLAUDECODE:'1',CLAUDE_CODE_SESSION_ID:'y',DB_PASSWORD:'z',GEMINI_API_KEY:'k'});
-  assert.deepEqual(Object.keys(env).sort(),['CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC','CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS','DISABLE_AUTOUPDATER',
+  assert.deepEqual(Object.keys(env).sort(),['CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC','CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS','CLAUDE_CODE_MAX_OUTPUT_TOKENS','DISABLE_AUTOUPDATER',
     'MAX_STRUCTURED_OUTPUT_RETRIES','Path','USERPROFILE']);
   assert.equal(env.MAX_STRUCTURED_OUTPUT_RETRIES,'3');assert.equal(claudeEnvironment({},0).MAX_STRUCTURED_OUTPUT_RETRIES,'1');
 });

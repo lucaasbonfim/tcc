@@ -6,6 +6,9 @@ const ALLOWED=Object.freeze(['PATH','PATHEXT','SYSTEMROOT','WINDIR','COMSPEC','H
 export const MAX_FORMAT_CORRECTIONS=2;
 // Permite ler o documento inteiro numa única leitura, sem truncar a entrada.
 const READ_TOKENS=100000;
+// A elaboração dos casos devolve todas as regras do projeto em uma resposta. O Claude Code reduz o valor
+// ao teto do modelo quando este for menor, e a resposta que passa do limite é encerrada com erro.
+const OUTPUT_TOKENS=64000;
 
 export function claudeEnvironment(source=process.env,formatCorrections=MAX_FORMAT_CORRECTIONS) {
   const result={};
@@ -16,5 +19,6 @@ export function claudeEnvironment(source=process.env,formatCorrections=MAX_FORMA
   // O limite do Claude Code conta tentativas: a primeira resposta mais as correções de formato.
   result.MAX_STRUCTURED_OUTPUT_RETRIES=String(formatCorrections+1);
   result.CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS=String(READ_TOKENS);
+  result.CLAUDE_CODE_MAX_OUTPUT_TOKENS=String(OUTPUT_TOKENS);
   return result;
 }
