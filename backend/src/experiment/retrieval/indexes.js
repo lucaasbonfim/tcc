@@ -4,7 +4,7 @@ import {join,sep} from 'node:path';
 import {sha256} from '../../../../shared/execution-protocol.js';
 import {withProjectSource} from '../../../../shared/project-source.js';
 import {assert,transaction} from '../../research/shared/errors.js';
-import {javaUnits} from './java-units.js';
+import {javaUnits,UNIT_FORMAT} from './java-units.js';
 import {vectorLiteral} from './embeddings.js';
 
 const MAX_FILE=500000;
@@ -29,16 +29,18 @@ export async function projectUnits(directory) {
 }
 
 export function createRetrievalIndexes({pool,embeddings,withSource=withProjectSource}) {
-  async function existing(column,id,digest) {
-    return (await pool.query(`SELECT * FROM experiment.retrieval_indexes WHERE ${column}=$1 AND embedding_digest=$2`,[id,digest])).rows[0];
+  // Os segmentos de requisitos são importados prontos e têm sempre o formato 1.
+  const format=kind=>kind==='code' ? UNIT_FORMAT : 1;
+  async function existing(kind,column,id,digest) {
+    return (await pool.query(`SELECT * FROM experiment.retrieval_indexes WHERE ${column}=$1 AND embedding_digest=$2 AND unit_format=$3`,[id,digest,format(kind)])).rows[0];
   }
   async function build({kind,column,id,units,identity}) {
     const started=Date.now();
     const vectors=await embeddings.embed(units.map(unit=>kind==='code' ? `${unit.path}\n${unit.symbol}\n${unit.content}` : unit.content));
     return transaction(pool,async db=>{
-      const index=(await db.query(`INSERT INTO experiment.retrieval_indexes(id,kind,${column},embedding_model,embedding_digest,dimensions,content_sha256,unit_count,elapsed_ms)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,[randomUUID(),kind,id,identity.model,identity.digest,vectors[0].length,
-        sha256(units.map(({key,content})=>({key,content}))),units.length,Date.now()-started])).rows[0];
+      const index=(await db.query(`INSERT INTO experiment.retrieval_indexes(id,kind,${column},embedding_model,embedding_digest,dimensions,content_sha256,unit_count,elapsed_ms,unit_format)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,[randomUUID(),kind,id,identity.model,identity.digest,vectors[0].length,
+        sha256(units.map(({key,content})=>({key,content}))),units.length,Date.now()-started,format(kind)])).rows[0];
       for(const [position,unit] of units.entries())
         await db.query(`INSERT INTO experiment.retrieval_units(index_id,key,path,symbol,kind,content,search,embedding) VALUES($1,$2,$3,$4,$5,$6,to_tsvector($7::regconfig,$8),$9::vector)`,
           [index.id,unit.key,unit.path ?? null,unit.symbol,unit.kind,unit.content,SEARCH_LANGUAGE,searchableText(`${unit.symbol} ${unit.content}`,kind),vectorLiteral(vectors[position])]);
@@ -49,7 +51,7 @@ export function createRetrievalIndexes({pool,embeddings,withSource=withProjectSo
     async requirements(setId) {
       const set=(await pool.query('SELECT status FROM experiment.segment_sets WHERE id=$1',[setId])).rows[0];
       assert(set?.status==='frozen','Só um conjunto congelado pode ser indexado.',409);
-      const identity=await embeddings.identity(),found=await existing('segment_set_id',setId,identity.digest);
+      const identity=await embeddings.identity(),found=await existing('requirements','segment_set_id',setId,identity.digest);
       if(found)return found;
       const segments=(await pool.query('SELECT internal_id,original_id,literal_text FROM experiment.segments WHERE set_id=$1 ORDER BY internal_id',[setId])).rows;
       const units=segments.map(row=>({key:row.internal_id,symbol:[row.internal_id,row.original_id].filter(Boolean).join(' '),kind:'segment',content:row.literal_text}));
@@ -58,7 +60,7 @@ export function createRetrievalIndexes({pool,embeddings,withSource=withProjectSo
     async code(versionId) {
       const version=(await pool.query('SELECT repository_url,commit_sha FROM research.code_versions WHERE id=$1',[versionId])).rows[0];
       assert(version,'Versão do código não encontrada.',404);
-      const identity=await embeddings.identity(),found=await existing('code_version_id',versionId,identity.digest);
+      const identity=await embeddings.identity(),found=await existing('code','code_version_id',versionId,identity.digest);
       if(found)return found;
       const units=await withSource({repositoryUrl:version.repository_url,commitSha:version.commit_sha},projectUnits);
       return build({kind:'code',column:'code_version_id',id:versionId,units,identity});

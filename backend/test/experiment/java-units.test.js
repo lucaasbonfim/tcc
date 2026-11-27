@@ -38,6 +38,18 @@ ${padding}
   for(const item of units.filter(item=>item.kind==='method'))assert.ok(source.includes(item.content),item.symbol);
 });
 
+test('a unidade do tipo de primeiro nível leva o package e os imports do arquivo',()=>{
+  const header='package app.service;\nimport app.domain.repository.CursoRepository;\nimport static org.x.Y.*;';
+  const noisy=header.replace('\nimport static','\n// import outro.Falso;\nimport static');
+  const small=javaUnits('S.java',`/* licença; import falso.Tipo; */\n${noisy}\n\n@Service\npublic class S { CursoRepository r; }\n`);
+  assert.equal(small[0].content,`${header}\n\n@Service\npublic class S { CursoRepository r; }`);
+  const large=javaUnits('G.java',`${header}\npublic class G {\n${padding}  void a() { }\n  static class Interna { int y; }\n}\nclass Outra { }\n`),unit=name=>large.find(item=>item.symbol===name);
+  assert.ok(unit('G').content.startsWith(`${header}\n\npublic class G {`));
+  assert.ok(unit('Outra').content.startsWith(`${header}\n\nclass Outra`));
+  assert.ok(!unit('G.a').content.includes('import') && !unit('G.Interna').content.includes('import'));
+  assert.equal(javaUnits('N.java','class N { }')[0].content,'class N { }');
+});
+
 test('records, interfaces e mais de um tipo por arquivo',()=>{
   assert.deepEqual(symbols(javaUnits('R.java','record Dados(@NotNull Long id, String nome) {}\ninterface Repo extends JpaRepository<A, Long> { A buscar(Long id); }')),['class:Dados','class:Repo']);
 });

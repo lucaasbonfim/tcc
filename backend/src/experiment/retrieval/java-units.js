@@ -1,6 +1,11 @@
 // Divide um arquivo Java em unidades de recuperação, sem alterar o texto: uma classe pequena é
 // uma unidade; uma classe grande vira uma unidade com cabeçalho e campos e uma por método.
+// A unidade de cada tipo de primeiro nível começa com o package e os imports do arquivo: sem eles,
+// quem lê a unidade não sabe em que pacote estão os tipos que ela usa.
 const WHOLE_CLASS=4000;
+// Muda quando o conteúdo das unidades muda, para que um índice antigo não seja reaproveitado.
+// 1: só o tipo; 2: package e imports do arquivo no início da unidade de cada tipo de primeiro nível.
+export const UNIT_FORMAT=2;
 const TYPE=/\b(class|interface|enum|record|@interface)\s+([A-Za-z_$][\w$]*)/;
 
 // Cópia do texto com comentários e literais trocados por espaços, para que chaves e parênteses
@@ -79,12 +84,15 @@ const trimRange=(source,start,end)=>{
 };
 
 export function javaUnits(path,source) {
-  const mask=maskJava(source),units=[];
+  const mask=maskJava(source),units=[],all=members(mask,0,mask.length) ?? [];
+  const header=all.filter(member=>member.open<0 && /^\s*(package|import)\b/.test(mask.slice(member.start,member.end)))
+    .map(member=>source.slice(...trimRange(mask,member.start,member.end))).join('\n');
+  const withHeader=(outer,text)=>!outer && header ? `${header}\n\n${text}` : text;
   const add=(kind,symbol,text)=>{if(text.trim())units.push({key:`${path}#${symbol}`,path,kind,symbol,content:text});};
   function type(start,end,open,outer) {
     const declaration=mask.slice(start,open).match(TYPE);if(!declaration)return false;
     const name=outer ? `${outer}.${declaration[2]}` : declaration[2],[from,to]=trimRange(source,start,end),close=end-1;
-    if(to-from<=WHOLE_CLASS){add('class',name,source.slice(from,to));return true;}
+    if(to-from<=WHOLE_CLASS){add('class',name,withHeader(outer,source.slice(from,to)));return true;}
     const list=members(mask,open+1,close);if(!list)return false;
     const kept=[],names=new Map();let cursor=from;
     for(const member of list) {
@@ -99,10 +107,10 @@ export function javaUnits(path,source) {
       names.set(base,count);add('method',count>1 ? `${base}(${count})` : base,source.slice(memberFrom,memberTo));
     }
     kept.push(source.slice(cursor,to));
-    add('class',name,kept.join('').replace(/\n\s*\n\s*\n+/g,'\n\n'));
+    add('class',name,withHeader(outer,kept.join('').replace(/\n\s*\n\s*\n+/g,'\n\n')));
     return true;
   }
-  const top=members(mask,0,mask.length)?.filter(member=>member.open>=0 && TYPE.test(mask.slice(member.start,member.open))) ?? [];
+  const top=all.filter(member=>member.open>=0 && TYPE.test(mask.slice(member.start,member.open)));
   const parsed=top.length>0 && top.every(member=>type(member.start,member.end,member.open,''));
   if(!parsed){units.length=0;add('file',path.split('/').pop(),source);}
   return units;
