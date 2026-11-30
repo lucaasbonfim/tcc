@@ -1,12 +1,16 @@
 # Banco PostgreSQL
 
-O schema `research` guarda projetos, versões do código e documentos; o schema `experiment` guarda o experimento. As migrações são aditivas: as tabelas do fluxo anterior (010 a 028, exceto o que é citado acima) foram mantidas e não são mais usadas. Execute dentro de `backend`:
+O schema `research` guarda projetos, versões do código e documentos. O schema `experiment` guarda o experimento. As tabelas do fluxo anterior da aplicação (migrações 010 a 028) foram mantidas e não são mais usadas. Execute dentro de `backend`:
 
 ```powershell
 npm run migrate
 ```
 
-O runner aplica somente arquivos em `database/migrations`, sob transação e advisory lock. Registra nome, checksum SHA-256 (normalizando CRLF/LF) e data em `research.migrations`. Reexecutar não reaplica migrações; alterar um arquivo já aplicado provoca erro. Acrescente novas migrações para evoluir ambientes existentes.
+O runner aplica somente arquivos em `database/migrations`, sob transação e advisory lock. Registra nome, checksum SHA-256 (normalizando CRLF/LF) e data em `research.migrations`. Reexecutar não reaplica migrações, e alterar um arquivo já aplicado provoca erro. Para evoluir um banco existente, acrescente uma migração nova.
+
+API e fila recusam iniciar com migração pendente ou checksum divergente.
+
+## Migrações
 
 | Migração | Conteúdo |
 | --- | --- |
@@ -35,17 +39,27 @@ O runner aplica somente arquivos em `database/migrations`, sob transação e adv
 | 032 | Índices e consultas de recuperação |
 | 033 | Passos, apontamentos, casos, testes, revisões, execuções, pareceres e devoluções |
 | 034 | Consumo de cache por duração |
-| 035 | Gabarito fechado por hash, rodadas, julgamentos e decisões |
+| 035 | Rodadas de julgamento, itens, julgamentos individuais e decisões dos itens sem maioria. As tabelas de gabarito criadas aqui foram removidas na 040 |
 | 036 | Conferência por amostra dos segmentos |
+| 037 | Posição de cada execução na fila |
+| 038 | Unicidade do número de repetição entre execuções válidas |
+| 039 | Execução que refaz outra, invalidada ou cancelada |
+| 040 | Remoção das tabelas de gabarito: os especialistas julgam o que os agentes produziram, e a decisão é por maioria |
+| 041 | Remoção da versão do sistema: os projetos são avaliados só no commit fixado, sem cópias com defeitos inseridos |
+| 042 | Formato das unidades de recuperação, com `package` e imports na unidade de cada classe |
 
-API e worker recusam iniciar com migração pendente ou checksum divergente. A atualização não remove tabelas/dados históricos. Evidências e resultados possuem FKs para a cadeia da execução; não há importação manual de evidências pelo painel.
+Até a 039, as migrações só acrescentam. A 040 e a 041 removem o gabarito e a versão do sistema, que deixaram de fazer parte do protocolo. Nenhum gabarito chegou a ser registrado em uma execução de avaliação.
 
-Para verificar a evolução dos agentes em um banco separado, dentro de `backend`, use `node scripts/test-agents-local.mjs`. Configure `TEST_DATABASE_URL` para um banco existente `tcc_test_*`; opcionalmente salve essa variável em `.local/agent-tests.env` na raiz, ignorado pelo Git. O helper valida o destino, passa a URL ao processo de testes sem exibi-la e não infere nem cria o destino a partir do banco da pesquisa. Aceita caminhos de testes como argumentos. Fixtures permanecem no banco de teste, separado dos dados reais.
+Os scripts do fluxo anterior foram removidos do repositório e continuam no histórico do Git. A numeração das migrações foi mantida para preservar os registros e os checksums de bancos já inicializados.
 
-Para E2E, use `node scripts/test-agents-local.mjs --browser` e configure `TEST_BROWSER_DATABASE_URL` em **outro banco** `tcc_test_*`. O helper recusa o mesmo nome de banco para as duas suítes: seus workers não podem disputar a mesma fila de fixtures. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` pode selecionar um Chromium já instalado, conforme a configuração do frontend.
+## Artefatos
 
-Os scripts do experimento anterior foram removidos do repositório e permanecem consultáveis no histórico do Git. A numeração da migração atual foi mantida para preservar os registros e checksums de ambientes já inicializados. Nenhuma tabela existente é apagada ou convertida pela remoção desses arquivos.
+Documentos e respostas grandes ficam no armazenamento privado de artefatos (`backend/artifacts`). O PostgreSQL guarda as referências e os hashes. Uma cópia só do banco não preserva os PDFs, as extrações, as entradas e as saídas.
 
-As entidades efetivamente criadas, FKs e diagrama estão em [Arquitetura](../docs/ARQUITETURA_PESQUISA.md). Documentos e respostas grandes ficam em armazenamento privado de artefatos; suas referências e hashes ficam no PostgreSQL. Backup somente do banco não preserva os PDFs/extrações/entradas/saídas.
+## Bancos de teste
 
-Testes de integração exigem `TEST_DATABASE_URL` e nome de banco com prefixo `tcc_test_`. O runner de testes jamais deve apontar para o banco da pesquisa. Fixtures permanecem nesse banco separado; artefatos da suíte são temporários. Crie novo banco de teste para uma execução totalmente vazia.
+Os testes de integração exigem `TEST_DATABASE_URL` com um banco cujo nome comece por `tcc_test_`. O runner de testes nunca deve apontar para o banco da pesquisa. As fixtures ficam nesse banco separado, e os artefatos da suíte são temporários. Para uma execução totalmente vazia, crie outro banco de teste.
+
+Dentro de `backend`, `node scripts/test-agents-local.mjs` roda os testes contra esse banco. A variável pode ficar em `.local/agent-tests.env`, na raiz, que o Git ignora. O script valida o destino, passa a URL ao processo de testes sem exibi-la e não deduz nem cria o destino a partir do banco da pesquisa. Aceita caminhos de testes como argumentos.
+
+Para os testes de navegador, use `node scripts/test-agents-local.mjs --browser` e configure `TEST_BROWSER_DATABASE_URL` com outro banco `tcc_test_*`. O script recusa o mesmo banco para as duas suítes, porque as filas disputariam as mesmas fixtures. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` seleciona um Chromium já instalado.

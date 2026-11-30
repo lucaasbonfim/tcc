@@ -10,7 +10,8 @@ Aplicação do TCC **"Análise de Requisitos e Testes de Software com Inteligên
 | [frontend](frontend/README.md) | Interface do pesquisador |
 | [executor](executor/README.md) | Compila e executa cada teste em um contêiner próprio |
 | [database](database/README.md) | Migrações |
-| shared | Protocolo e obtenção do código usados pelo backend e pelo executor |
+| [shared](shared/README.md) | Protocolo e obtenção do código usados pelo backend e pelo executor |
+| [scripts](scripts/README.md) | Ambiente local e utilitários |
 
 ## Rodar localmente
 
@@ -40,7 +41,7 @@ Remove-Variable adminPassword
 4. Em **Avaliação humana**, crie as rodadas, distribua as planilhas aos especialistas e registre as decisões dos itens sem maioria.
 5. Exporte as tabelas das questões de pesquisa e os resultados do julgamento.
 
-Os artefatos ficam em `backend/artifacts`. Faça cópia do banco e desse diretório ([procedimento](docs/BACKUP_PESQUISA.md)).
+Os artefatos ficam em `backend/artifacts`, e os dados do banco, no volume Docker `tcc-experiment-db`. Faça cópia dos dois: o banco guarda só as referências e os hashes dos artefatos.
 
 ## Testes
 
@@ -52,4 +53,16 @@ cd ../frontend; npm run lint; npm run build; npm run test:e2e
 
 Os testes de integração e de navegador exigem `TEST_DATABASE_URL` apontando para um banco com pgvector e nome iniciado por `tcc_test_`; sem a variável, os de integração são ignorados. Nenhum deles chama o modelo. `npm run smoke:claude`, no backend, faz uma chamada real e consome cota da assinatura.
 
-Os demais arquivos de `docs` registram versões anteriores da aplicação.
+## Relação com o TCC
+
+Os prompts e os esquemas congelados, as cópias anonimizadas dos projetos avaliados, os modelos dos termos e as matrizes de rastreabilidade das execuções estão no repositório de [materiais suplementares](https://github.com/lucaasbonfim/tcc-materiais-suplementares).
+
+O texto do TCC e os materiais suplementares citam três commits desta aplicação pelos identificadores que eles tinham no repositório de trabalho. Antes da publicação, o histórico foi reescrito para retirar de três arquivos de teste os nomes dos sistemas avaliados, que o trabalho mantém anônimos. A reescrita mudou o identificador de 46 commits. A autoria, as datas, as mensagens e o restante do código são os mesmos.
+
+| Citado no TCC | Neste repositório | Conteúdo |
+| --- | --- | --- |
+| `38fe9a1` | [`3e6cac9`](https://github.com/lucaasbonfim/tcc/commit/3e6cac94d00cd508e17ad41931f023d82e50f3dd) | Instruções dos agentes congeladas antes das execuções de avaliação |
+| `4b0d29d` | [`8c61576`](https://github.com/lucaasbonfim/tcc/commit/8c61576163867475598cfcf88d6ec1acaf35473d) | Unidade de recuperação com `package` e imports de cada classe |
+| `28a06c9` | [`1d8c903`](https://github.com/lucaasbonfim/tcc/commit/1d8c903b4d070844d4f06dabe19149ae649e2a88) | Limite de saída das chamadas ao modelo. Versão usada nas execuções de avaliação |
+
+Os commits posteriores a `1d8c903` só alteram a documentação.
