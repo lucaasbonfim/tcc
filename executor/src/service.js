@@ -98,6 +98,8 @@ export function createExecutionService({token,status,policy,root,execute=execute
     }
   }
   return {
+    // Usado também pelo serviço de testes por projeto.
+    async available() {await refreshValidation();return validationCurrent() && !closed && !blocked;},
     async recover() {
       await mkdir(directory,{recursive:true,mode:0o700});
       const files=await readdir(directory);ensure(files.length<=128,'Job journal quota reached; archive completed journals before restarting');

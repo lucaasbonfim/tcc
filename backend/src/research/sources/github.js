@@ -41,6 +41,5 @@ export async function resolveRepository(repositoryUrl, requestedRef, fetchImpl =
   assert(typeof ref === 'string' && ref.length > 0 && !/[\x00-\x20\x7f]/.test(ref), 'Referência de código inválida.');
   const commit = await githubJson(`${prefix}/commits/${encodeURIComponent(ref)}`, fetchImpl);
   assert(typeof commit.sha === 'string' && /^[a-f0-9]{40}$/.test(commit.sha), 'GitHub não retornou um SHA válido.', 502);
-  return { repository_url: repository.url, requested_ref: ref, commit_sha: commit.sha,
-    inspection: { status: 'not_inspected', execution_enabled: false, reason: 'Código não clonado nem executado. Inspeção técnica disponível por adaptador.' } };
+  return { repository_url: repository.url, requested_ref: ref, commit_sha: commit.sha, inspection: {} };
 }

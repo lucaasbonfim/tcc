@@ -13,9 +13,11 @@ const api = axios.create({
 
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    // Um download recusado traz a mensagem dentro do arquivo.
+    const body = error.response?.data instanceof Blob ? await error.response.data.text().then(JSON.parse).catch(() => null) : error.response?.data;
     const message =
-      error.response?.data?.error ||
+      body?.error ||
       "Nao foi possivel concluir a requisicao. Tente novamente.";
     const normalizedError = new Error(message);
 

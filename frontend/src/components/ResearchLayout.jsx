@@ -4,7 +4,7 @@ import { logoutSession } from '../services/auth.service';
 import ErrorMessage from './ErrorMessage';
 
 const links = [
-  ['Início','/admin'],['Projetos','/admin/projects'],['Análises','/admin/runs'],
+  ['Início','/admin'],['Projetos','/admin/projects'],
 ];
 export default function ResearchLayout() {
   const navigate = useNavigate();
@@ -21,7 +21,7 @@ export default function ResearchLayout() {
     </aside>
     <div className="research-body"><header className="research-topbar"><span>Análise de requisitos e testes</span><span>Área do pesquisador</span></header>
       <main className="research-main" id="research-content" tabIndex={-1}><ErrorMessage>{error}</ErrorMessage><Outlet /></main>
-      <footer className="research-footer">Requisita <span>Fontes, decisões e evidências preservadas por análise.</span></footer>
+      <footer className="research-footer">Requisita <span>Fontes, decisões e evidências preservadas por execução.</span></footer>
     </div>
   </div>;
 }

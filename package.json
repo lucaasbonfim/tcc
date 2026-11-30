@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev:local": "node scripts/dev-local.mjs",
+    "services:local": "node scripts/local-services.mjs",
     "executor:setup": "node scripts/local-executor.mjs setup",
     "executor:local": "node scripts/local-executor.mjs start"
   },

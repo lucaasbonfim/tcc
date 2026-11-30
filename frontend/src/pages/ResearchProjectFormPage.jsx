@@ -6,7 +6,7 @@ import Button from '../components/Button';
 import Loading from '../components/Loading';
 import ErrorMessage from '../components/ErrorMessage';
 
-const empty = {name:'',description:'',repository_url:'',requested_ref:'',technical_notes:'',complementary_text:''};
+const empty = {name:'',description:'',repository_url:'',requested_ref:''};
 export default function ResearchProjectFormPage() {
   const {projectId} = useParams();
   const navigate = useNavigate();
@@ -31,10 +31,8 @@ export default function ResearchProjectFormPage() {
     <ErrorMessage>{error}</ErrorMessage>{loading ? <Loading>Carregando projeto...</Loading> : <Card><form className="research-form" onSubmit={submit}><fieldset disabled={busy}>
       <div className="form-grid"><label>Nome do projeto<input required maxLength={180} {...field('name')} autoComplete="off"/></label><label>Repositório público do GitHub<input type="url" required placeholder="https://github.com/autor/projeto" maxLength={300} {...field('repository_url')}/></label></div>
       <label>Descrição (opcional)<textarea rows={3} maxLength={10000} {...field('description')}/></label>
-      <details className="secondary-section"><summary>Versão do código e informações adicionais</summary><div className="research-form">
+      <details className="secondary-section"><summary>Versão do código</summary><div className="research-form">
       <label>Branch, tag ou commit<input maxLength={255} placeholder="Vazio: branch padrão do repositório" {...field('requested_ref')}/><small>Uma alteração salva cria um novo registro de versão. Execuções anteriores preservam seu SHA.</small></label>
-      <label>Informações técnicas do ambiente<textarea rows={3} maxLength={10000} placeholder="Stack, serviços externos e configurações necessárias. Não inclua senhas ou tokens." {...field('technical_notes')}/></label>
-      <label>Requisitos complementares em texto<textarea rows={6} maxLength={50000} {...field('complementary_text')}/><small>O texto será preservado no snapshot de cada nova execução. PDFs podem ser adicionados após salvar.</small></label>
       </div></details>
       <p className="muted">Usaremos a branch padrão quando nenhuma versão específica for informada.</p>
       <div className="inline-actions"><Button type="submit" loading={busy}>{busy ? 'Salvando projeto…' : 'Salvar projeto'}</Button><Link to={projectId?`/admin/projects/${projectId}`:'/admin/projects'}>Cancelar</Link></div>

@@ -239,3 +239,12 @@
   .login-form { padding: 32px 24px 48px; margin-inline: 0; }
 }
 .live-dot { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: var(--success); }
+
+/* Experimento */
+.experiment-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px 32px; align-items: end; }
+.research-form legend { margin-bottom: 8px; }
+.experiment-cases { display: grid; grid-template-columns: minmax(180px, .6fr) minmax(0, 2fr); gap: 28px; align-items: start; }
+.experiment-cases > div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 800px) { .experiment-cases { grid-template-columns: minmax(0, 1fr); } }
+.experiment-test { display: grid; gap: 16px; }
+.experiment-test > * { min-width: 0; }

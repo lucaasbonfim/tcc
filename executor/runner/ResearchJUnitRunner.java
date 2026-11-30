@@ -12,10 +12,15 @@ import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass
 
 /** Trusted image entrypoint. Application classes are never loaded by the host. */
 public final class ResearchJUnitRunner {
+    // The only bound is the container output limit; a test that prints more than it reaches a resource limit.
+    private static final int LIMIT = Integer.getInteger("research.output_bytes", 2097152);
     private static final class Capture extends ByteArrayOutputStream {
-        @Override public synchronized void write(int value) { if (count < 100000) super.write(value); }
+        boolean overflow;
+        @Override public synchronized void write(int value) { if (count < LIMIT) super.write(value); else overflow = true; }
         @Override public synchronized void write(byte[] value, int offset, int length) {
-            super.write(value, offset, Math.min(length, Math.max(0, 100000-count)));
+            int room = Math.max(0, LIMIT-count);
+            if (length > room) overflow = true;
+            super.write(value, offset, Math.min(length, room));
         }
         String value() { return toString(StandardCharsets.UTF_8); }
     }
@@ -29,7 +34,7 @@ public final class ResearchJUnitRunner {
         return out.append('"').toString();
     }
     private static String row(String name, String status, String observed) {
-        return "{\"test_name\":"+json(name)+",\"status\":"+json(status)+",\"observed\":"+json(observed.substring(0, Math.min(15000, observed.length())))+"}";
+        return "{\"test_name\":"+json(name)+",\"status\":"+json(status)+",\"observed\":"+json(observed)+"}";
     }
     public static void main(String[] args) {
         PrintStream report = System.out;
@@ -58,6 +63,6 @@ public final class ResearchJUnitRunner {
         } catch (Throwable error) {
             results.add(row(args[0], "test_error", error.toString()));
         }
-        report.print("{\"tests\":["+String.join(",", results)+"],\"stdout\":"+json(stdout.value())+",\"stderr\":"+json(stderr.value())+"}");
+        report.print("{\"tests\":["+String.join(",", results)+"],\"stdout\":"+json(stdout.value())+",\"stderr\":"+json(stderr.value())+",\"overflow\":"+(stdout.overflow || stderr.overflow)+"}");
     }
 }

@@ -28,6 +28,8 @@ test('projeto mantém versões de código/documentos e metadados íntegros', { s
     const detail = await service.detail(project.id);
     assert.equal(detail.versions.length,2);
     assert.equal(detail.documents.length,2);
+    const listed = (await service.list()).find(item => item.id === project.id);
+    assert.deepEqual([listed.open_executions,listed.completed_executions],[0,0]);
     assert.equal((await service.document(project.id,first.id)).pages[0].text,'Autenticar pesquisador.');
     await assert.rejects(service.create({ ...input,name:'' }), /Nome/);
   } finally { await pool.end(); await rm(directory,{recursive:true,force:true}); }

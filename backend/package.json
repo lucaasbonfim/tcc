@@ -2,34 +2,36 @@
   "name": "tcc-test-generation-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "Backend do projeto de geração de casos de teste com IA generativa.",
+  "description": "API e fila do experimento de análise de requisitos e testes com IA generativa.",
   "type": "module",
   "main": "src/server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "migrate": "node src/research/migrate.js",
-    "worker": "node src/research/worker.js",
-    "smoke:gemini": "node scripts/smoke-gemini.js",
-    "smoke:automation": "node scripts/smoke-automation.js",
+    "worker": "node src/experiment/worker.js",
+    "smoke:claude": "node scripts/smoke-claude.js",
     "test": "node --test --test-concurrency=1 test",
-    "test:integration": "node --test --test-concurrency=1 test/integration"
+    "test:integration": "node --test --test-concurrency=1 test/integration test/experiment/integration"
   },
   "dependencies": {
-    "@google/genai": "^2.27.0",
-    "acorn": "8.19.0",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.5",
+    "exceljs": "^4.4.0",
     "express": "^5.2.1",
     "express-rate-limit": "^8.7.0",
     "jsonwebtoken": "^9.0.3",
-    "nodemailer": "^10.0.14",
     "pdfjs-dist": "5.5.207",
     "pg": "^8.23.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
+  },
+  "overrides": {
+    "exceljs": {
+      "uuid": "^11.1.1"
+    }
   }
 }

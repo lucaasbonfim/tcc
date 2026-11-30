@@ -1,0 +1,10 @@
+{
+  "repository": "https://repo.maven.apache.org/maven2/",
+  "libraries": [
+    {"path": "org/mockito/mockito-core/5.17.0/mockito-core-5.17.0.jar", "sha256": "dff59ad8c61b026ef86cc113f94f2301eb06caaf81dec30c78a96a1a65595c5e"},
+    {"path": "org/mockito/mockito-junit-jupiter/5.17.0/mockito-junit-jupiter-5.17.0.jar", "sha256": "5c5442f8aaaa8f03df03e4862a0d69205d1b41f5edbf7d5aa7a2486a61de49b7"},
+    {"path": "net/bytebuddy/byte-buddy/1.15.11/byte-buddy-1.15.11.jar", "sha256": "fa08998aae1e7bdae83bde0712c50e8444d71c0e0c196bb2247ade8d4ad0eb90"},
+    {"path": "net/bytebuddy/byte-buddy-agent/1.15.11/byte-buddy-agent-1.15.11.jar", "sha256": "316d2c0795c2a4d4c4756f2e6f9349837c7430ac34e0477ead874d05f5cc19e5"},
+    {"path": "org/objenesis/objenesis/3.3/objenesis-3.3.jar", "sha256": "02dfd0b0439a5591e35b708ed2f5474eb0948f53abf74637e959b8e4ef69bfeb"}
+  ]
+}
