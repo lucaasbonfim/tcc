@@ -1,0 +1,27 @@
+{
+  "upload_type": "software",
+  "title": "Requisita: aplicação do experimento do TCC \"Análise de Requisitos e Testes de Software com Inteligência Artificial Generativa: Uma Abordagem Multiagente\"",
+  "description": "<p>Aplicação usada no Trabalho de Conclusão de Curso \"Análise de Requisitos e Testes de Software com Inteligência Artificial Generativa: Uma Abordagem Multiagente\" (Bacharelado em Sistemas de Informação, CEFET/RJ, campus Maria da Graça). Executa o experimento que compara duas configurações, centralizada e multiagente, na análise de requisitos, na elaboração de casos e testes unitários, na execução isolada e na avaliação dos resultados.</p><p>Inclui API e fila do experimento (backend), interface do pesquisador (frontend), executor isolado de testes em contêineres, migrações de banco e scripts de ambiente local.</p>",
+  "creators": [
+    {
+      "name": "Bonfim, Lucas",
+      "affiliation": "Centro Federal de Educação Tecnológica Celso Suckow da Fonseca (CEFET/RJ)"
+    }
+  ],
+  "license": "MIT",
+  "language": "por",
+  "keywords": [
+    "engenharia de requisitos",
+    "testes de software",
+    "inteligência artificial generativa",
+    "sistemas multiagente",
+    "modelos de linguagem"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/lucaasbonfim/tcc-materiais-suplementares",
+      "relation": "isSupplementedBy",
+      "resource_type": "dataset"
+    }
+  ]
+}
